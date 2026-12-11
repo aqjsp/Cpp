@@ -12,7 +12,7 @@ class Empty {};
 
 Python 的 `class Empty: pass` 实例在堆上，带类型指针、引用计数，`sys.getsizeof` 远大于 1。Go 的 `type Empty struct{}` 才是 0 大小——Go 允许不同变量共享同一地址。C++ 选了「对象有身份」：同一类型的两个完整对象，地址必须不同。后面的成员布局、`this`、空基类优化、标准布局，都从这条身份规则长出来。
 
-![对象布局：声明序、padding、空 class 占 1 字节](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/object-layout.svg))
+![对象布局：声明序、padding、空 class 占 1 字节](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/object-layout.svg)
 
 ## 一、成员怎么排，this 从哪来
 

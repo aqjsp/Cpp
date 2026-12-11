@@ -4,7 +4,7 @@ vector 就是三只指针。扩容倍数、reserve、以及每次操作废掉哪
 
 循环里 `push_back`，手里还握着上一轮的迭代器或指向元素的指针：
 
-![vector 扩容后旧缓冲释放，iterator 悬空](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vector-iter-invalid.svg))
+![vector 扩容后旧缓冲释放，iterator 悬空](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vector-iter-invalid.svg)
 
 ```cpp
 #include <vector>

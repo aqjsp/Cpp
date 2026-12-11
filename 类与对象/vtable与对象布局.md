@@ -27,7 +27,7 @@ p->f();
 
 答案不是一句“查表”就完了。要拆成对象、表、槽、`thunk` 四步。数字来自本机 `clang++ 17` 在 `arm64` 上打出来的 `record layout`、`vtable layout` 和汇编，不是凭记忆写的。不同 `ABI` 的细节会变，模型不变。
 
-![vtable 与对象布局](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-cover-v2.png))
+![vtable 与对象布局](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-cover-v2.png)
 
 ## 一、对象里多出来的那 8 个字节
 
@@ -57,7 +57,7 @@ clang++ -std=c++17 -Xclang -fdump-record-layouts -c vtable_lab.cpp
   |  nvsize=16, nvalign=8]
 ```
 
-![Base 与 Derived 的对象布局](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-layout-v1.png))
+![Base 与 Derived 的对象布局](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-layout-v1.png)
 
 先看能直接读出来的几个数：
 
@@ -317,7 +317,7 @@ VTable indices for 'Derived' (3 entries).
 
 `g` 没列，因为它是继承来的，派生类没有重新声明。索引是“派生类自己覆盖/新增的槽”，不是整张表的全部。
 
-![Base 和 Derived 只差几个槽](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-single-inheritance-v1.png))
+![Base 和 Derived 只差几个槽](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-single-inheritance-v1.png)
 
 ### 3.2 覆盖、隐藏、切片
 
@@ -407,7 +407,7 @@ call_final:
 
 ## 四、多继承要调两次 `this`
 
-![多继承的两个 vptr 与 thunk](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-multiple-inheritance-v1.png))
+![多继承的两个 vptr 与 thunk](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-multiple-inheritance-v1.png)
 
 ### 4.1 两个子对象，两只 `vptr`
 
@@ -489,7 +489,7 @@ Vtable for 'C' (11 entries).
 
 这也解释了 `delete pb` 为什么能对：B 子表里的 `deleting destructor` 槽也是一个 `thunk`，先把 `this` 调回完整对象，再走 `C::~C` 和 `operator delete`。前提是 `B` 的析构是虚的；如果 `~B` 非虚，`delete pb` 根本不会看 `vtable`，只按 `B*` 静态析构，然后对 `B` 子对象地址做 `operator delete`，堆元数据被改写。
 
-![thunk 把 B* 拉回 C 的起点](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-thunk-handoff-v1.png))
+![thunk 把 B* 拉回 C 的起点](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-thunk-handoff-v1.png)
 
 非虚析构的后果，跑一遍就清楚：
 
@@ -547,7 +547,7 @@ dynamic_cast<void*>(py)=0x16d21e820  &z=0x16d21e820
 
 ## 五、虚继承把基类挪到对象尾部
 
-![虚继承的共享基类与 vbase offset](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-virtual-inheritance-v1.png))
+![虚继承的共享基类与 vbase offset](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-virtual-inheritance-v1.png)
 
 ### 5.1 一份 `VA`，三个 `vptr`
 
@@ -689,7 +689,7 @@ Construction vtable for ('VB', 0) in 'VD' (13 entries).
 
 ## 六、构造的时候 `vptr` 指向谁
 
-![构造析构期间 vptr 的切换](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-ctor-dtor-v1.png))
+![构造析构期间 vptr 的切换](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-ctor-dtor-v1.png)
 
 ### 6.1 先看一段输出
 
@@ -736,7 +736,7 @@ Java 在构造里调 `self.method()` 会落到派生覆盖（派生字段还是�
 
 ## 七、槽位顺序就是 `ABI`
 
-![槽位顺序一变，旧插件就对不上](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-abi-v1.png))
+![槽位顺序一变，旧插件就对不上](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-abi-v1.png)
 
 ### 7.1 槽位按声明顺序排
 
@@ -771,7 +771,7 @@ struct Base {
 
 ## 八、面试官会追着问的地方
 
-![面试官会追着问的地方](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-qa-v1.png))
+![面试官会追着问的地方](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/vtable-qa-v1.png)
 
 **Q1  `vptr` 占几个字节，`vtable` 存在哪？**
 

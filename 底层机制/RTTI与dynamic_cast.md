@@ -113,7 +113,7 @@ vptr=0x5cbeb7ea7b70 vptr[-1]=0x5cbeb7ea7ab0 &typeid=0x5cbeb7ea7ab0 name=7Derived
 
 很多人会把这两个位置记反。记法可以简单一点：`vptr` 指向函数槽，函数槽前面紧挨着 RTTI，再往前才是 `offset_to_top`。所以 `vptr[-1]` 是 RTTI，`vptr[-2]` 是偏移。
 
-![对象头往前两个机器字：vptr 前一项是 type_info，前两项是 offset_to_top](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-vptr-header-cartoon-v1.png))
+![对象头往前两个机器字：vptr 前一项是 type_info，前两项是 offset_to_top](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-vptr-header-cartoon-v1.png)
 
 图里把对象头和表头拆开；具体地址和 dump 看上面的输出。
 
@@ -139,7 +139,7 @@ vptr=0x5cbeb7ea7b70 vptr[-1]=0x5cbeb7ea7ab0 &typeid=0x5cbeb7ea7ab0 name=7Derived
                  U vtable for __cxxabiv1::__vmi_class_type_info
 ```
 
-![RTTI 节点大小：16、24、40、56 字节，基类项越多节点越大](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-node-sizes-cartoon-v1.png))
+![RTTI 节点大小：16、24、40、56 字节，基类项越多节点越大](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-node-sizes-cartoon-v1.png)
 
 16 是根节点，24 多一个 `__base_type`，40 和 56 分别是一个、两个基类项。具体字段看上面的 `nm` 和对象布局。
 
@@ -147,7 +147,7 @@ vptr=0x5cbeb7ea7b70 vptr[-1]=0x5cbeb7ea7ab0 &typeid=0x5cbeb7ea7ab0 name=7Derived
 
 单继承的图是一条链：`Derived` 的节点里存一个 `__base_type` 指向 `Base`。菱形继承的图严格说是一个 DAG，不是树：`Base` 会被两条路径共享。标题里说“树”，是顺着面试官的口语；看到共享节点，就要按图来想。`Diamond` 的节点里存两个基类项，分别指向 `Left` 和 `Right`；两个节点再各自指向同一份 `Base`，但带的是虚基类标志和运行时偏移。
 
-![RTTI 类型图：Diamond 通过两条路径共享同一份 Base](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-tree-cartoon-v2.png))
+![RTTI 类型图：Diamond 通过两条路径共享同一份 Base](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-tree-cartoon-v2.png)
 
 先把关系记住：`Diamond` 分出 `Left`、`Right`，两条路径再汇到同一份 `Base`。具体大小和偏移看上面的 `nm` 和对象布局。
 
@@ -180,7 +180,7 @@ call   __dynamic_cast@plt
 - `-2`：源类型不是目标类型的公开基类，通常是交叉转换。
 - `-3`：源类型是多个公开基类，但不是虚基类。
 
-![src2dst 提示的四种取值：0、-1、-2、-3](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-hints-cartoon-v1.png))
+![src2dst 提示的四种取值：0、-1、-2、-3](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-hints-cartoon-v1.png)
 
 四张卡片对应四种编译期关系；0 是单个公开非虚基类，-1 没有提示，-2 通常是交叉转换，-3 是多个公开基类。具体调用点看下面的汇编。
 
@@ -267,7 +267,7 @@ for (std::size_t i = __base_count; i--;) {
 
 `convert_to_base` 遇到虚基类时，不能直接用编译期偏移，要去当前子对象的 `vtable` 里读 `vbase offset`。这就是菱形继承比单继承多出来的内存访问。
 
-![dynamic_cast 的四个步骤：回到完整对象，再沿类型图找目标](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-cast-flow-cartoon-v1.png))
+![dynamic_cast 的四个步骤：回到完整对象，再沿类型图找目标](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-cast-flow-cartoon-v1.png)
 
 记住这四步的顺序：先读对象头，再判断快路径，走不通才进类型图。参数和条件看上面的源码与汇编。
 
@@ -308,7 +308,7 @@ cross=0x7ffef5a54a98 expected=0x7ffef5a54a98 ok=1
 most=0x7ffef5a54a88 diamond=0x7ffef5a54a88 ok=1
 ```
 
-![Diamond 的三个子对象偏移：Left +0、Right +16、Base +32](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-diamond-offsets-cartoon-v1.png))
+![Diamond 的三个子对象偏移：Left +0、Right +16、Base +32](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-diamond-offsets-cartoon-v1.png)
 
 图里只画三个偏移；`vbase_offset`、`vcall_offset` 和指针调整看上面的 dump 与输出。
 
@@ -392,7 +392,7 @@ return NULL;
 
 举个标准行为的例子：`struct D : private B`，在 `D` 的成员函数里拿到 `B* b = this`，再 `dynamic_cast<D*>(b)`。类型节点能找到，`B` 到 `D` 的路径却是私有的，运行时会返回空。`dynamic_cast` 查的不只是“是不是这个类型”，还查“这条路能不能公开走”。
 
-![dynamic_cast 的公开路径检查：找到节点还要能公开走回去](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-public-path-cartoon-v1.png))
+![dynamic_cast 的公开路径检查：找到节点还要能公开走回去](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-public-path-cartoon-v1.png)
 
 图里把“找到节点”和“公开路径”拆成两道门；私有的那条路被锁住。具体字段和判断顺序看上面的源码。
 
@@ -421,7 +421,7 @@ typeid(*p)                         0.89 ns/op
 
 `dynamic_cast down ok` 只走到二层加一次快路径，所以是 2.44 ns；`down fail` 要走慢路径，进 `__do_dyncast` 才发现没有目标，涨到 5.16 ns；`cross` 要在两条继承链之间找，涨到 16.87 ns。`dynamic_cast<void*>` 和 `typeid(*p)` 只读对象头，不调 `__dynamic_cast`，落在 0.89 ns。
 
-![dynamic_cast 的成本对比：短路径快，绕路慢](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-cost-cartoon-v1.png))
+![dynamic_cast 的成本对比：短路径快，绕路慢](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-cost-cartoon-v1.png)
 
 短路径像直走，交叉转换像绕迷宫。具体数字看上面的基准表。
 
@@ -519,7 +519,7 @@ if (whole_prefix->whole_type != whole_type)
 
 如果 `whole_ptr` 的 `vtable` 里的 `type_info` 和 `src_ptr` 的 `whole_type` 对不上，说明当前正在构造一个 primary base，`src` 只是一个独立子对象。这时直接返回空，不再进 `__do_dyncast`。所以基类构造里的那次转换，连类型图都没走到。
 
-![构造析构的 vptr 切换与 RTTI 关闭边界](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-boundary-cartoon-v1.png))
+![构造析构的 vptr 切换与 RTTI 关闭边界](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/rtti-boundary-cartoon-v1.png)
 
 构造析构时 vptr 会换，关掉 RTTI 后类型图也不能用。具体报错看上面的文本。
 

@@ -14,7 +14,7 @@ void leak() {
 
 栈展开会析构已经构造完的自动对象，**不会**自动 `delete p`。`p` 是装着地址的盒子，盒子自己随栈帧没了，堆上那 4 字节没人认领。入门篇把这条事故留给本篇；对象模型把析构顺序钉死；指针篇把 `T*` 说成「可能空、可能悬」。本篇把三块拼上：存储在哪、`new`/`delete` 和 `malloc`/`free` 差什么、所有权怎么绑到对象寿命上、异常安全三档、野指针 / double free / UAF 从哪来。
 
-![无 RAII：throw 后堆泄漏；有 unique_ptr：栈展开释放](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/raii-stack.svg))
+![无 RAII：throw 后堆泄漏；有 unique_ptr：栈展开释放](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/raii-stack.svg)
 
 Python 全是堆，引用计数 + GC，`raise` 不会把对象弄丢。Go 也是 GC，`panic` 仍然扫得到堆。C++ 没有 GC：堆上那块活到你 `delete`，或活到拥有它的对象析构。智能指针是 RAII 的一种应用，本篇只点到，不展开引用计数和别名。
 
@@ -498,7 +498,7 @@ MyClass* p = new MyClass; // 调用构造函数
 
 这些区域共同构成了C++程序的内存模型。
 
-![进程虚拟地址：高地址栈，低地址代码](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/process-layout.svg))
+![进程虚拟地址：高地址栈，低地址代码](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/process-layout.svg)
 
 ### 11.1 内存区域的划分：五大"段"的职责
 
@@ -601,7 +601,7 @@ C++中通过 `new` 和 `delete` 运算符（或C语言的 `malloc` 和 `free` �
 
 为了更直观地理解上述内存区域在虚拟地址空间中的相对位置和增长方向，用下图来表示一个典型的C++程序内存布局：
 
-![C++内存分布](https://aqjszz.com/img/cpp/aqjsp/photos/image-20250730190559119.png))
+![C++内存分布](https://aqjszz.com/img/cpp/aqjsp/photos/image-20250730190559119.png)
 
 关键点总结：
 
