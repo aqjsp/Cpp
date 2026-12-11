@@ -1,0 +1,10 @@
+sizeof(D)=4
+operator new[] size=20
+ctor 1
+ctor 2
+ctor 3
+dtor 3
+dtor 2
+dtor 1
+operator delete[]
+exit=0

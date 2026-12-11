@@ -1,0 +1,7 @@
+B()
+M1()
+M2()
+~M1()
+~B()
+catch int
+exit=0

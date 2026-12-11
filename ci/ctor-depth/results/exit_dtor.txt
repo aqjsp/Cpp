@@ -1,0 +1,3 @@
+before exit
+~A()
+exit=0
