@@ -36,7 +36,7 @@
 
 这场面试后来复盘成五层：vtable、lifetime、UB、TBAA、优化器。下面按当时的顺序写，不是标准答案，是我在每一层卡住、被追问、再补上的过程。
 
-![面试官从虚函数问到 UB](../image/ub-interview-cover-v1.png)
+![面试官从虚函数问到 UB](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/ub-interview-cover-v1.png))
 
 ## 一、第一层：vtable 只是入口
 
@@ -162,7 +162,7 @@ C++23 的 `std::start_lifetime_as<T>` 更直接：在一段已有字节上开始
 
 这就是第三层：**UB 不是“必然出错”，是“编译器可以合法假设它不发生”。**
 
-![对象生命周期：storage → ctor → dtor → placement new](../image/alias-lifetime-v1.png)
+![对象生命周期：storage → ctor → dtor → placement new](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/alias-lifetime-v1.png))
 
 ## 三、第三层：为什么 `-O2` 敢改结果
 
@@ -242,7 +242,7 @@ int x = iv;                                  // 再用 int 读
 
 这不是“指针转换”的错。`reinterpret_cast<float*>(&iv)` 本身是合法的指针转换；错在**解引用**：你用 `float` 类型的 glvalue 去访问一个 `int` 对象。
 
-![同一块内存，两个类型](../image/alias-two-types-v1.png)
+![同一块内存，两个类型](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/alias-two-types-v1.png))
 
 ### 3.3 TBAA：编译器怎么用这张清单
 
@@ -334,7 +334,7 @@ std::memcpy(&h, buf, sizeof h);
 
 `-O0` 能跑，`-O2` 可能读到旧值；正确的做法是先 `memcpy` 到一个真正的 `Header`/`uint32_t` 对象，再访问。
 
-![正确写法：memcpy / bit_cast 拷字节，不是换指针类型](../image/alias-memcpy-v1.png)
+![正确写法：memcpy / bit_cast 拷字节，不是换指针类型](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/alias-memcpy-v1.png))
 
 ### 3.6 `-O0` 和 `-O2` 的汇编
 
@@ -361,7 +361,7 @@ ret
 
 `-O0` 重新读，`-O2` 直接返回 1。这不是“算错了”，是“假设出来的”。
 
-![-O0 重新读，-O2 直接返回 1](../image/alias-o0-o2-v1.png)
+![-O0 重新读，-O2 直接返回 1](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/alias-o0-o2-v1.png))
 
 ## 四、第四层：还有哪些 UB 会让 `-O2` 改结果
 
@@ -465,7 +465,7 @@ UBSAN 能抓有符号溢出，因为它在加法后面插了检查。
 
 它们的共同点不是“会出错”，而是“编译器可以合法假设它不发生”。你把假设权交出去，编译器就敢改你的代码。
 
-![有符号溢出：O0 回绕成 0，O2 假设不溢出返回 1](../image/ub-overflow-v1.png)
+![有符号溢出：O0 回绕成 0，O2 假设不溢出返回 1](https://aqjszz.com/img/cpp/aqjsp/Cpp/image/ub-overflow-v1.png))
 
 ## 五、第五层：面试官继续追问
 
