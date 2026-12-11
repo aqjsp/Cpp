@@ -31,7 +31,7 @@ auto* b = dynamic_cast<Derived*>(p);
 
 ## 一、static_cast 算偏移，dynamic_cast 问对象
 
-### 1、能编译，不代表对象真的是那个类型
+### 1.1 能编译，不代表对象真的是那个类型
 
 把开头的代码跑起来，`static_cast<Derived*>(p)` 和 `dynamic_cast<Derived*>(p)` 都返回同一个地址。区别在 `p` 指向的对象不是 `Derived` 的时候：
 
@@ -64,7 +64,7 @@ null typeid: std::bad_typeid
 
 这一步的代价，不是一次 `if`，而是一次运行时查询。查询的入口在对象头。
 
-### 2、类型图只挂在多态对象上
+### 1.2 类型图只挂在多态对象上
 
 `dynamic_cast` 的向下转型、交叉转型、`void*` 转型，以及动态 `typeid`，都有一个前提：源类型是多态的，也就是至少有一个虚函数。没有虚函数就没有 `vptr`，对象头里没有地方挂类型信息。向上转型到明确的非虚基类可以静态完成，不在此列。
 
@@ -74,7 +74,7 @@ null typeid: std::bad_typeid
 
 ## 二、对象头往前两个机器字，是类型图的入口
 
-### 1、`vptr[-1]` 是 `type_info`，`vptr[-2]` 是 `offset_to_top`
+### 2.1 `vptr[-1]` 是 `type_info`，`vptr[-2]` 是 `offset_to_top`
 
 先用编译器把 `Derived` 的 `vtable` 打出来：
 
@@ -117,7 +117,7 @@ vptr=0x5cbeb7ea7b70 vptr[-1]=0x5cbeb7ea7ab0 &typeid=0x5cbeb7ea7ab0 name=7Derived
 
 图里把对象头和表头拆开；具体地址和 dump 看上面的输出。
 
-### 2、类类型的 RTTI 节点有三种，不是一张字符串表
+### 2.2 类类型的 RTTI 节点有三种，不是一张字符串表
 
 在 Itanium ABI 的 x86-64 上，`type_info` 本身只有两个机器字：一个 `vptr`，一个名字指针。指针、函数、枚举还有别的子类；这里只讨论类类型。类类型里，单继承、多继承、虚继承会派生出三种常用节点：
 
@@ -162,7 +162,7 @@ diamond=0x7ffef5a54a88 left=0x7ffef5a54a88(+0) right=0x7ffef5a54a98(+16) base=0x
 
 ## 三、一次转换的四步
 
-### 1、编译器只负责把问题交给运行时
+### 3.1 编译器只负责把问题交给运行时
 
 把 `dynamic_cast` 那一行编译出来，关键三行是：
 
@@ -204,7 +204,7 @@ call   __dynamic_cast@plt
 
 提示只影响快路径和搜索顺序，不改变语义。编译器知道多少，就先告诉运行时多少；不知道的部分，运行时再查。
 
-### 2、运行时先回到完整对象
+### 3.2 运行时先回到完整对象
 
 libstdc++ 的 `__dynamic_cast` 入口在 `libstdc++-v3/libsupc++/dyncast.cc`。去掉注释后，核心是这几步：
 
@@ -273,7 +273,7 @@ for (std::size_t i = __base_count; i--;) {
 
 下一步看菱形继承：同样是这套流程，偏移为什么不能提前算完。
 
-### 3、菱形继承的偏移在运行时才算得出来
+### 3.3 菱形继承的偏移在运行时才算得出来
 
 `Diamond` 的 `vtable` 在 GCC 的 dump 里是这样分的：
 
@@ -314,7 +314,7 @@ most=0x7ffef5a54a88 diamond=0x7ffef5a54a88 ok=1
 
 `dynamic_cast<void*>(left)` 返回的是 `Diamond` 起点，不是 `Left` 子对象。它只读一次 `offset_to_top`，不做目标类型搜索，所以比交叉转换便宜得多。
 
-### 4、多路径不是“再试一次”，是图搜索
+### 3.4 多路径不是“再试一次”，是图搜索
 
 把菱形换成两个独立基类，交叉转换的路径更清楚：
 
@@ -357,7 +357,7 @@ rtti_ambiguous_fail.cpp:13:12: error: ambiguous conversion from derived class 'C
 
 不是所有错误都留到运行时。目标基类有歧义时，编译器在编译期就挡住了；运行时返回 `nullptr` 的，是那些语法合法、目标类型明确、但动态类型不匹配的转换。
 
-### 5、找到节点，不等于转换成功
+### 3.5 找到节点，不等于转换成功
 
 `__do_dyncast` 只负责把目标类型的节点找出来。找到之后，`__dynamic_cast` 还要验一遍：从目标回到源的那条路径，是不是公开的。
 
@@ -398,7 +398,7 @@ return NULL;
 
 ## 四、慢在四层，不是一句“运行时检查”
 
-### 1、把成本拆开量一次
+### 4.1 把成本拆开量一次
 
 写一个循环，每个转换跑 2000 万次，结果在同一台 Linux 机器、同一轮里：
 
@@ -433,7 +433,7 @@ typeid(*p)                         0.89 ns/op
 
 不同运行时的快路径也不完全一样。libc++abi 把入口拆成 `dyn_cast_to_derived`、`dyn_cast_try_downcast`、`dyn_cast_slow` 几个分支，源码注释里直接把 downcast 叫 hot path；libstdc++ 先看 `src2dst` 和 `whole_object` 是否对上，再决定要不要进 `__do_dyncast`。语义一样，成本结构略有差异。所以 benchmark 要在自己的 libstdc++/libc++ 组合上跑，别拿一篇博客的数字当协议。
 
-### 2、`type_info` 的比较也不是免费的
+### 4.2 `type_info` 的比较也不是免费的
 
 慢路径里每到一个节点，都要判断 `*this == *dst_type`。`type_info::operator==` 在 libstdc++ 里先比名字指针，再决定要不要走字符串比较：
 
@@ -464,7 +464,7 @@ call   strcmp@plt
 
 注意，`typeid(*p)` 本身只是取指针；写成 `typeid(*p) == typeid(T)` 时，才会走到上面的比较逻辑。同一份二进制里，符号合并后通常先命中指针比较；跨共享库、隐藏可见性、或者链接器没有合并名字时，才会落到 `strcmp`。这也是为什么“`dynamic_cast` 就是比一下类名”这句话只对了一半：它可能比名字，但名字比较只是图搜索里的一小步。
 
-### 3、不是所有 `dynamic_cast` 都慢
+### 4.3 不是所有 `dynamic_cast` 都慢
 
 把汇编摊开，会发现有两类转换根本没有对 `__dynamic_cast` 的调用。
 
@@ -490,7 +490,7 @@ dyn_type(Base*):
 
 所以“`dynamic_cast` 慢”要加限定：向下转型、交叉转型、跨虚继承的搜索才慢；`void*` 转型和已知基类的向上转型，成本接近几次内存读取。
 
-### 4、构造和析构期间，动态类型是“当前这一层”
+### 4.4 构造和析构期间，动态类型是“当前这一层”
 
 再看一段构造/析构探针：
 
@@ -525,7 +525,7 @@ if (whole_prefix->whole_type != whole_type)
 
 下面把 RTTI 关掉，看看还剩什么。
 
-### 5、关掉 RTTI，虚调用还在
+### 4.5 关掉 RTTI，虚调用还在
 
 `-fno-rtti` 之后，需要类型图的向下转型直接编译失败：
 
@@ -549,7 +549,7 @@ rtti_typeid_nortti.cpp:5:37: error: use of typeid requires -frtti
 
 ## 五、工程上怎么选
 
-### 1、先问类型关系能不能在编译期收敛
+### 5.1 先问类型关系能不能在编译期收敛
 
 把选择压成一张表：
 
@@ -562,7 +562,7 @@ rtti_typeid_nortti.cpp:5:37: error: use of typeid requires -frtti
 
 `dynamic_cast` 的优势不是快，是正确：它把“这个指针到底能不能转”交给运行时类型图。把它从热路径拿掉，不是因为它错，而是因为它把一次编译期能解决的问题拖到了运行时。
 
-### 2、热路径上，先量再换
+### 5.2 热路径上，先量再换
 
 如果 profile 显示 `dynamic_cast` 占比高，先看三件事：
 
@@ -572,13 +572,13 @@ rtti_typeid_nortti.cpp:5:37: error: use of typeid requires -frtti
 
 不要一上来就把 `dynamic_cast` 全换成 `static_cast`。前者失败返回空，后者失败是未定义行为；把安全检查删掉，只是把成本从运行时挪到了故障发生的时候。
 
-### 3、跨模块的边界
+### 5.3 跨模块的边界
 
 RTTI 符号在 Itanium ABI 里是弱符号，动态链接器会尽量合并。但共享库的可见性设置、链接顺序、`-fvisibility=hidden` 都可能让同一类型在不同模块里有不同的 `type_info` 实例。在默认的 libstdc++ 配置下，`type_info::operator==` 会退到名字比较，`dynamic_cast` 仍然能工作，但 `typeid` 的指针身份不能当作跨模块协议。
 
 所以跨 DSO 传对象时，不要用 `&typeid(x)` 做键，也不要把 `type_info::name()` 当稳定标识。要么在接口层定义自己的类型标签，要么让类型信息在同一个链接域里合并。
 
-### 4、面试官末尾问的那句
+### 5.4 面试官末尾问的那句
 
 面试官关掉共享屏幕前问：“那你在线上会用 `dynamic_cast` 吗？”
 
@@ -590,7 +590,7 @@ RTTI 符号在 Itanium ABI 里是弱符号，动态链接器会尽量合并。�
 
 下面的程序都在 Linux x86_64 上编译或运行过：Ubuntu clang 21.1.8、g++ 15.2.0。地址每次不同，大小和偏移稳定；编译失败的用例单独标注。命令里的 `-O0` 用于看布局，`-O2` 用于看成本。
 
-### 1、`rtti_layout.cpp`
+### 6.1 `rtti_layout.cpp`
 
 ```cpp
 #include <cstdio>
@@ -665,7 +665,7 @@ int main() {
 }
 ```
 
-### 2、`rtti_fail.cpp`
+### 6.2 `rtti_fail.cpp`
 
 ```cpp
 #include <cstdio>
@@ -708,7 +708,7 @@ int main() {
 }
 ```
 
-### 3、`rtti_ambiguous.cpp`
+### 6.3 `rtti_ambiguous.cpp`
 
 ```cpp
 #include <cstdio>
@@ -752,7 +752,7 @@ int main() {
 
 把 `A* a = dynamic_cast<A*>(whole);` 加回去，会得到正文里的歧义编译错误。
 
-### 4、`rtti_ambiguous_fail.cpp`
+### 6.4 `rtti_ambiguous_fail.cpp`
 
 ```cpp
 struct A {
@@ -772,7 +772,7 @@ int main() {
 }
 ```
 
-### 5、`rtti_ctor.cpp`
+### 6.5 `rtti_ctor.cpp`
 
 ```cpp
 #include <cstdio>
@@ -807,7 +807,7 @@ int main() {
 }
 ```
 
-### 6、`rtti_bench.cpp`
+### 6.6 `rtti_bench.cpp`
 
 ```cpp
 #include <chrono>
@@ -900,7 +900,7 @@ int main() {
 }
 ```
 
-### 7、`rtti_void.cpp`
+### 6.7 `rtti_void.cpp`
 
 ```cpp
 #include <cstdio>
@@ -934,7 +934,7 @@ int main() {
 }
 ```
 
-### 8、`rtti_no_rtti.cpp`
+### 6.8 `rtti_no_rtti.cpp`
 
 ```cpp
 struct B {
@@ -952,7 +952,7 @@ int main() {
 }
 ```
 
-### 9、`rtti_no_rtti_ok.cpp`
+### 6.9 `rtti_no_rtti_ok.cpp`
 
 ```cpp
 #include <cstdio>
@@ -973,7 +973,7 @@ int main() {
 }
 ```
 
-### 10、`rtti_typeid_nortti.cpp`
+### 6.10 `rtti_typeid_nortti.cpp`
 
 ```cpp
 #include <cstdio>
@@ -984,7 +984,7 @@ int main() {
 }
 ```
 
-### 11、跑完看什么
+### 6.11 跑完看什么
 
 ```bash
 clang++ -std=c++17 -O0 -g rtti_layout.cpp -o rtti_layout && ./rtti_layout

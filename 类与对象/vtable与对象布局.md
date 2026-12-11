@@ -31,7 +31,7 @@ p->f();
 
 ## 一、对象里多出来的那 8 个字节
 
-### 1、`sizeof` 和成员偏移
+### 1.1 `sizeof` 和成员偏移
 
 先让编译器把布局打出来：
 
@@ -67,7 +67,7 @@ clang++ -std=c++17 -Xclang -fdump-record-layouts -c vtable_lab.cpp
 
 `vptr` 不是标准里的名字，标准只说“多态对象要有足够的实现信息”。但 `Itanium` 系 `ABI`（`GCC`/`Clang` 在 `Linux`/`macOS` 上）和 `MSVC` 都把它放在偏移 0 的一个指针里。**不要写依赖这个偏移的代码**，但读布局、看汇编、做 `ABI` 分析时，必须知道它在。
 
-### 2、`vptr` 是对象的头一个字
+### 1.2 `vptr` 是对象的头一个字
 
 写一段探针，把地址打出来：
 
@@ -100,7 +100,7 @@ n    = 0x16f0a2a30
 
 这也解释了一个常见现象：空类 `sizeof` 是 1，但加一个虚函数就变成 8。多出来的不是函数，是一只能指向表的指针。
 
-### 3、它不便宜，也不是标准
+### 1.3 它不便宜，也不是标准
 
 `vptr` 的代价有两层：
 
@@ -111,7 +111,7 @@ n    = 0x16f0a2a30
 
 ## 二、表里不止函数指针
 
-### 1、一张表有六项
+### 2.1 一张表有六项
 
 `Base` 的 `vtable` 真实输出：
 
@@ -135,7 +135,7 @@ Vtable for 'Base' (6 entries).
 
 看 `dump` 时先认住一点：`vtable address` 那一行是地址点，前面是 `RTTI` 和 `offset`，后面才是函数槽。多继承时每张子表都有自己的地址点，先找到它，再往两边读，不容易串。
 
-### 2、`offset_to_top` 和 `RTTI` 不是装饰
+### 2.2 `offset_to_top` 和 `RTTI` 不是装饰
 
 很多人把 `vtable` 记成“函数指针数组”，于是解释不了两件事：
 
@@ -149,7 +149,7 @@ typeid(*px).name() = 1Z
 
 `1Z` 就是 `Z` 的 `Itanium mangling`。`libstdc++` 上会看到 `1Z` 或 `7Derived` 这类形式，`MSVC` 又是另一种。**它不是稳定协议**，日志、序列化、跨进程通信都不要拿它当类型字段。
 
-### 3、把表读出来
+### 2.3 把表读出来
 
 编译器 `dump` 是静态的，运行时可以自己读。对象地址、`vptr`、`vptr` 前后两格和四个函数槽：
 
@@ -195,7 +195,7 @@ vptr[3]  = 0x102ba87ac
 
 `vptr` 的类型是 `void**`，不是 `void*`。这一步在标准眼里是“读对象表示”，不是可移植代码；但它能把“表里有什么”从文字变成地址。
 
-### 4、用 `lldb` 跟一次
+### 2.4 用 `lldb` 跟一次
 
 静态 `dump` 和打印地址能对上，但真要排错，还是得在调试器里走一遍。把 `Base` 放到全局，起一个 `noinline` 的 `stop`，在 `stop` 里停住：
 
@@ -219,7 +219,7 @@ vptr[3]  = 0x102ba87ac
 
 顺带说一句：`offsetof(Base, vptr)` 这种写法编译不过，因为 `vptr` 不是成员；要么像上面这样读对象表示，要么在调试器里看。业务代码里我不建议读 `vptr`，这段只是为了让你在 `gdb`/`lldb` 里能对上表，不是让你写依赖布局的逻辑。
 
-### 5、虚析构的两个槽
+### 2.5 虚析构的两个槽
 
 因为“析构”和“释放”是两件事：
 
@@ -228,7 +228,7 @@ vptr[3]  = 0x102ba87ac
 
 如果只有一个槽，`delete p` 就不知道该不该释放；如果 `deleting` 里不调整 `this`，多继承下又会把 B 子对象的地址当成整块内存去 `free`。两个槽是析构协议的一部分，不是实现偷懒。
 
-### 6、表在哪，几张，什么时候写
+### 2.6 表在哪，几张，什么时候写
 
 `nm -C` 能看到：
 
@@ -249,7 +249,7 @@ vptr[3]  = 0x102ba87ac
 
 我用的是 `Apple clang` 17；`GCC` 的 `-fdump-lang-class` 输出格式不同，`MSVC` 的 `vtordisp` 又是另一套。别把本文的字段顺序当成跨编译器协议，把它当成读 `dump` 的练习。
 
-### 7、`RTTI` 结点和 `__dynamic_cast`
+### 2.7 `RTTI` 结点和 `__dynamic_cast`
 
 `vtable` 第 1 项指向 `RTTI`。`Itanium ABI` 里 `RTTI` 不是一个 `type_info` 就完事，而是三种结点：
 
@@ -288,7 +288,7 @@ error: use of dynamic_cast requires -frtti
 
 ## 三、覆盖只是换一个槽
 
-### 1、`Derived` 只换了三个位置
+### 3.1 `Derived` 只换了三个位置
 
 ```text
 Vtable for 'Derived' (6 entries).
@@ -319,7 +319,7 @@ VTable indices for 'Derived' (3 entries).
 
 ![Base 和 Derived 只差几个槽](../image/vtable-single-inheritance-v1.png)
 
-### 2、覆盖、隐藏、切片
+### 3.2 覆盖、隐藏、切片
 
 三个词经常混：
 
@@ -333,7 +333,7 @@ VTable indices for 'Derived' (3 entries).
 
 `nm -C` 里能看到 `covariant return thunk to D::clone() const`。单继承、返回地址不需要调整时，编译器可能省掉它；多继承下 `D` 不在偏移 0，就必须有，否则调用方拿到的 `Base*` 指不到完整对象。
 
-### 3、虚调用在汇编里的三步
+### 3.3 虚调用在汇编里的三步
 
 把调用放进一个看不见动态类型的函数：
 
@@ -364,7 +364,7 @@ __Z6call_gP4Base:
 
 查虚表的动作就这些，没有哈希查找。
 
-### 4、贵在内联墙，不在那一跳
+### 3.4 贵在内联墙，不在那一跳
 
 单次虚调用本身不贵：两次 `load` + 一次间接跳转，几个周期。真正贵的是**它挡住了内联**。
 
@@ -409,7 +409,7 @@ call_final:
 
 ![多继承的两个 vptr 与 thunk](../image/vtable-multiple-inheritance-v1.png)
 
-### 1、两个子对象，两只 `vptr`
+### 4.1 两个子对象，两只 `vptr`
 
 ```cpp
 struct A { virtual void fa(); virtual ~A(); int a; };
@@ -442,7 +442,7 @@ struct C : A, B { void fa() override; void fb() override; ~C() override; int c; 
 
 `C*` 转 `B*` 不是免费换类型，是地址加 16。`static_cast<B*>(pc)` 会做这个加法；`reinterpret_cast<B*>(pc)` 不会。后者拿到的是“指向 C 起始地址的 B*”，它后面的 `vptr` 其实是 A 的表，`pb->fb()` 会按 B 的槽位去 A 的表里取，轻则调错函数，重则进程异常退出。**多继承下不要对基类指针用 `reinterpret_cast`**，这不是风格，是正确性。
 
-### 2、两张子表，多一个直接入口
+### 4.2 两张子表，多一个直接入口
 
 ```text
 Vtable for 'C' (11 entries).
@@ -473,7 +473,7 @@ Vtable for 'C' (11 entries).
 
 `offset_to_top(-16)` 也是同一个道理：B 子表的地址点在 `C+16`，完整对象在 `C+0`，差 -16。
 
-### 3、`thunk` 只做一件事
+### 4.3 `thunk` 只做一件事
 
 ```text
 00000000000006b4 <non-virtual thunk to C::fb()>:
@@ -520,7 +520,7 @@ int main() {
 
 `~ND` 没跑，`std::string` 的缓冲也没有释放。单继承下 `operator delete` 的地址还是对象起点，所以未必立刻出错；多继承下 `B` 子对象不在偏移 0，`operator delete` 拿到的就是错地址，问题更直接。基类析构必须是虚的，不是“以防万一”。
 
-### 4、`primary base` 与 `secondary base`
+### 4.4 `primary base` 与 `secondary base`
 
 `C : A, B` 里，A 是 **`primary base`**：它是起始的那个“有 `vptr` 的非虚基类”，直接和 C 共享偏移 0 的那只 `vptr`。B 是 **`secondary base`**：它需要一个自己的 `vptr` 和一张自己的子表。
 
@@ -528,7 +528,7 @@ int main() {
 
 空基类优化（`EBO`）能把没有 `vptr` 的空基类压到 0 字节，但**有虚函数的空基类压不掉**，因为它需要一个 `vptr`。`[[no_unique_address]]` 对成员有效，对基类的 `vptr` 也救不了。
 
-### 5、`dynamic_cast` 怎么找回头
+### 4.5 `dynamic_cast` 怎么找回头
 
 ```cpp
 Z z;
@@ -549,7 +549,7 @@ dynamic_cast<void*>(py)=0x16d21e820  &z=0x16d21e820
 
 ![虚继承的共享基类与 vbase offset](../image/vtable-virtual-inheritance-v1.png)
 
-### 1、一份 `VA`，三个 `vptr`
+### 5.1 一份 `VA`，三个 `vptr`
 
 ```cpp
 struct VA { virtual void vf(); virtual ~VA(); int va; };
@@ -580,7 +580,7 @@ struct VD : VB, VC { void vf() override; int vd; };
 
 `nvsize=32` 是“不含虚基类”的大小；`dsize=44` 是数据总大小；48 是对齐后的对象大小。这三个数分开，正是虚继承把“固定部分”和“共享部分”拆开的结果。
 
-### 2、十九项怎么读
+### 5.2 十九项怎么读
 
 ```text
 Vtable for 'VD' (19 entries).
@@ -621,7 +621,7 @@ Vtable for 'VD' (19 entries).
 - **6–11 是 `VC` 子表**：`vbase_offset(16)`，从 `VC`（偏移 16）到 `VA`（偏移 32）差 16；`vf` 和析构是 `-16` 的普通 `thunk`。
 - **12–18 是 `VA` 子表**：两个 `vcall_offset(-32)`、`offset_to_top(-32)`、`RTTI`，然后 `vf` 和析构是 **`virtual thunk`**，调整量写成“0 `non-virtual`, -24 `vcall offset offset`”。
 
-### 3、`vbptr` 和 `vbase offset`
+### 5.3 `vbptr` 和 `vbase offset`
 
 虚继承下，`VB` 里访问 `va` 时，编译器不能写死偏移，因为 `VA` 的位置取决于最终派生类：`VB` 单独用的时候，`VA` 可能就在 `VB` 后面；在 `VD` 里，`VA` 被挪到尾部。
 
@@ -634,7 +634,7 @@ Vtable for 'VD' (19 entries).
 
 多一次 `load`、多一次加法。`vbase_offset(32)` 和 `(16)` 就是第 2 步读出来的数。
 
-### 4、`vcall offset` 再绕一层
+### 5.4 `vcall offset` 再绕一层
 
 `VA` 子表里的 `vf` 不是普通 `thunk`，是 **`virtual thunk`**。原因是：从 `VA*` 调用 `vf` 时，`this` 指向 `VA` 子对象（偏移 32），但真正要执行的是 `VD::vf`，它期望 `this` 指向完整对象（偏移 0）。差 -32。
 
@@ -642,7 +642,7 @@ Vtable for 'VD' (19 entries).
 
 `nm` 里那堆 `virtual thunk to VD::vf()` 就是这么来的。它们比普通 `thunk` 多一次表读取，所以虚继承的虚调用更重。
 
-### 5、构造顺序，A B C D
+### 5.5 构造顺序，A B C D
 
 虚继承还有一个容易答错的地方：虚基类由**最终派生类**初始化。实测：
 
@@ -691,7 +691,7 @@ Construction vtable for ('VB', 0) in 'VD' (13 entries).
 
 ![构造析构期间 vptr 的切换](../image/vtable-ctor-dtor-v1.png)
 
-### 1、先看一段输出
+### 6.1 先看一段输出
 
 ```cpp
 struct CB {
@@ -716,7 +716,7 @@ CB::who
 
 构造时一次，析构时一次，都是 `CB::who`，不是 `CD::who`。
 
-### 2、`vptr` 的切换时机
+### 6.2 `vptr` 的切换时机
 
 - 进入 `CB` 构造函数体之前，`vptr` 被写成 `CB` 的 `vtable`；所以 `CB()` 里调 `who()` 落到 `CB::who`。
 - `CB` 构完、进入 `CD` 构造函数体之前，`vptr` 改成 `CD` 的 `vtable`；`CD` 的函数体里再调 `who()` 才会落到 `CD::who`。
@@ -724,11 +724,11 @@ CB::who
 
 这不是编译器“保守”，是必须：`CD` 的成员在 `CB` 构造期间还没构造，`CD::who` 如果碰了 `CD` 的成员就是访问未初始化内存。`vptr` 指向当前构造层，是类型系统在保护你。
 
-### 3、纯虚调用直接 `terminate`
+### 6.3 纯虚调用直接 `terminate`
 
 构造/析构期间如果调到纯虚函数，槽里通常是 `__cxa_pure_virtual`，进去就 `std::terminate`。因为当前层没有实现，派生层还没准备好。不要在构造/析构里调纯虚，也不要把 `this` 丢给异步队列让它“等会儿再调虚函数”。
 
-### 4、和 Java/Python 的分叉
+### 6.4 和 Java/Python 的分叉
 
 Java 在构造里调 `self.method()` 会落到派生覆盖（派生字段还是默认值）；Python 的 `__init__` 里调 `self.method()` 也会落到派生，因为对象已经是那个 `class`。C++ 不允许，因为对象还没完全变成派生类型。
 
@@ -738,7 +738,7 @@ Java 在构造里调 `self.method()` 会落到派生覆盖（派生字段还是�
 
 ![槽位顺序一变，旧插件就对不上](../image/vtable-abi-v1.png)
 
-### 1、槽位按声明顺序排
+### 7.1 槽位按声明顺序排
 
 `vtable` 的槽位按声明顺序排。假设库里有：
 
@@ -754,7 +754,7 @@ struct Base {
 
 `final` 不改变布局，可以加；加/删 `virtual`、改继承关系、改虚基类会改布局，属于 `ABI break`。`-fabi-version` 管一些细节，但不是万能药。
 
-### 2、跨 `DSO` 的 `RTTI` 和 `vtable`
+### 7.2 跨 `DSO` 的 `RTTI` 和 `vtable`
 
 `nm` 里 `vtable for Derived` 是 `weak` 符号，多个 `.so` 各自实例化同一张表时，动态链接器会合并。但 `RTTI` 的合并有前提：类型定义一致、可见性一致。跨 `DSO` 的 `dynamic_cast` 失败，常见原因是两边各有一份 `type_info`，指针不相等；`-fvisibility=hidden` 用错、`inline` 函数里的局部类型、插件和主程序编译选项不一致，都会撞上。
 
@@ -765,7 +765,7 @@ struct Base {
 - 需要更强隔离就退到 `C ABI`，C++ 类型不出边界。
 - 用 `abi-compliance-checker` / `abi-dumper` 做发布前检查，别靠人眼。
 
-### 3、`typeid` 的名字不是协议
+### 7.3 `typeid` 的名字不是协议
 
 前面看到 `1Z`。`type_info::name()` 是实现定义的，`libstdc++`/`libc++`/`MSVC` 三种输出，跨编译器、跨版本都可能变。日志里想要可读类型名，自己维护 `virtual const char* name() const`，或编译期反射（C++26）再生成。不要把 `typeid().name()` 写进协议、数据库、缓存 `key`。
 
@@ -961,7 +961,7 @@ objdump -d --demangle vtable_lab.o | grep -A8 'non-virtual thunk to C::fb'
 
 下面这些文件都能单独编译。主实验 `vtable_lab.cpp` 在第九节也贴过一次，这里放一份完整版，方便直接复制。
 
-### 1、`vtable_lab.cpp`
+### 11.1 `vtable_lab.cpp`
 
 ```cpp
 #include <cstdio>
@@ -1067,7 +1067,7 @@ clang++ -std=c++17 -Xclang -fdump-vtable-layouts -c vtable_lab.cpp
 clang++ -std=c++17 -O2 -S vtable_lab.cpp -o vtable_lab.s
 ```
 
-### 2、`vtable_runtime.cpp`
+### 11.2 `vtable_runtime.cpp`
 
 ```cpp
 #include <cstdio>
@@ -1099,7 +1099,7 @@ int main() {
 clang++ -std=c++17 -O0 -o vtable_runtime vtable_runtime.cpp && ./vtable_runtime
 ```
 
-### 3、`lldb_test.cpp`
+### 11.3 `lldb_test.cpp`
 
 ```cpp
 struct Base {
@@ -1121,7 +1121,7 @@ lldb --batch -o "b _Z4stopR4Base" -o run \
   -o quit ./lldb_test
 ```
 
-### 4、`final_devirt.cpp`
+### 11.4 `final_devirt.cpp`
 
 ```cpp
 #include <cstdio>
@@ -1146,7 +1146,7 @@ __attribute__((noinline)) void call_final(Final* p) { p->f(); }
 clang++ -std=c++17 -O2 -S final_devirt.cpp -o final_devirt.s
 ```
 
-### 5、`nonvirt_dtor.cpp`
+### 11.5 `nonvirt_dtor.cpp`
 
 ```cpp
 #include <cstdio>
@@ -1171,7 +1171,7 @@ int main() {
 clang++ -std=c++17 -O0 -o nonvirt_dtor nonvirt_dtor.cpp && ./nonvirt_dtor
 ```
 
-### 6、`covariant.cpp`
+### 11.6 `covariant.cpp`
 
 ```cpp
 struct X { virtual ~X() = default; };
@@ -1191,7 +1191,7 @@ clang++ -std=c++17 -c covariant.cpp -o covariant.o
 nm -C covariant.o | grep -i covariant
 ```
 
-### 7、`nortti.cpp`
+### 11.7 `nortti.cpp`
 
 ```cpp
 #include <typeinfo>

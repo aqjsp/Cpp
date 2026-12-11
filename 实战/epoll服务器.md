@@ -143,7 +143,7 @@ void handle_read(int fd) {
 
 教学骨架，不是生产代码。缺的东西按重要性排：
 
-### ① `write` 可能丢数据
+### 7.1 `write` 可能丢数据
 
 ```cpp
 write(fd, buf, n);   // 返回值没检查
@@ -160,7 +160,7 @@ fd 是非阻塞的，**发送缓冲区满时 `write` 返回 `-1` + `EAGAIN`，�
 
 这是「非阻塞 + ET」下最容易被忽略、也最容易出线上事故的地方。
 
-### ② 只处理了 `EPOLLIN`
+### 7.2 只处理了 `EPOLLIN`
 
 ```cpp
 event.events = EPOLLIN | EPOLLET;
@@ -168,7 +168,7 @@ event.events = EPOLLIN | EPOLLET;
 
 没有关注 `EPOLLERR`、`EPOLLHUP`、`EPOLLRDHUP`。对端异常断开（RST）时，`read` 会返回 `-1` + 非 `EAGAIN`，恰好能被兜住；但注册 `EPOLLRDHUP` 能更早发现「对端半关闭」。
 
-### ③ 没处理 `EINTR`
+### 7.3 没处理 `EINTR`
 
 ```cpp
 ssize_t n = read(fd, buf, sizeof(buf));
@@ -178,11 +178,11 @@ if (n < 0) {
 
 `read` 被信号打断时返回 `-1` + `EINTR`。正确写法是 `if (errno == EINTR) continue;`。
 
-### ④ 单线程 + 单 epoll
+### 7.4 单线程 + 单 epoll
 
 所有 fd 在一个线程里处理，CPU 只能用一个核。生产实现要么多线程 `accept`（`SO_REUSEPORT` 或 `EPOLLEXCLUSIVE`），要么一主多从（每个线程一个 epoll）。
 
-### ⑤ 没有优雅退出
+### 7.5 没有优雅退出
 
 `run()` 是 `while (true)`，只靠进程被杀。至少要有 `volatile sig_atomic_t` 或 `eventfd` 来中断循环。
 

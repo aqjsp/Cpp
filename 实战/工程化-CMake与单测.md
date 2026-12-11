@@ -77,7 +77,7 @@ cmake --build build-debug -j
 
 **为什么一定要分开目录**：CMake 会缓存配置（`CMakeCache.txt`），同一个目录改构建类型不会重新生成编译参数——这是新手最常踩的坑。
 
-### 加 sanitizer
+### 3.1 加 sanitizer
 
 ```cmake
 option(SANITIZE "Enable sanitizers" OFF)
@@ -227,7 +227,7 @@ target_link_libraries(cpp_tests PRIVATE aq_core)
 
 `INTERFACE` 库不产生任何编译产物，只承载「头文件路径 + 编译特性 + 依赖库」这三样信息。所有使用者自动获得，不需要重复声明。
 
-### 平台相关代码
+### 5.1 平台相关代码
 
 `epoll_server.hpp` 里有 `#if defined(__linux__)`。想让它只在 Linux 上参与编译：
 

@@ -23,7 +23,7 @@ std::forward<Args>(args)...    // 逐个展开并转发
 
 ## 二、展开：从递归到折叠表达式
 
-### C++11 的写法：递归 + 终止条件
+### 2.1 C++11 的写法：递归 + 终止条件
 
 ```cpp
 void print_all() { std::cout << "\n"; }        // 终止条件
@@ -39,7 +39,7 @@ void print_all(const T& first, const Rest&... rest) {
 
 缺点：N 个参数会生成 N 个函数实例，编译慢、报错长。
 
-### C++17 的写法：折叠表达式
+### 2.2 C++17 的写法：折叠表达式
 
 ```cpp
 template <typename... Args>
@@ -51,7 +51,7 @@ void print_all(const Args&... args) {
 
 一行搞定，不递归。
 
-### 四种折叠形式
+### 2.3 四种折叠形式
 
 设 `pack` 是 `a, b, c`，`op` 是某个二元运算符：
 
@@ -99,7 +99,7 @@ struct Tuple<Head, Tail...> {            // 拆出第一个
 
 这是 `std::tuple` 的最简形态。真实的 `std::tuple` 用 EBO 优化空类型、用 `index_sequence` 做随机访问，但递归拆解的思路是一样的。
 
-### `std::index_sequence`：按索引展开
+### 3.1 `std::index_sequence`：按索引展开
 
 ```cpp
 template <typename... Ts, size_t... Is>
@@ -134,7 +134,7 @@ public:
 
 `Derived` 在编译期就确定了，`static_cast` 没有运行时开销，调用可以内联。
 
-### 和虚函数的对比
+### 4.1 和虚函数的对比
 
 | | 虚函数 | CRTP |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ public:
 
 ## 五、CRTP 的三种实用套路
 
-### ① 注入通用接口
+### 5.1 注入通用接口
 
 ```cpp
 template <typename Derived>
@@ -176,7 +176,7 @@ private:
 
 只写两个运算符，剩下的从 CRTP 基类白拿。
 
-### ② 混入：给类加能力
+### 5.2 混入：给类加能力
 
 ```cpp
 template <typename Derived>
@@ -192,7 +192,7 @@ class Socket : public NonCopyable<Socket> { };
 
 C++11 起可以直接写 `= delete`，不需要 CRTP 了。但 `boost::noncopyable` 就是这么实现的。
 
-### ③ 静态计数
+### 5.3 静态计数
 
 ```cpp
 template <typename Derived>
@@ -217,7 +217,7 @@ class B : public Counted<B> {};
 
 ## 六、CRTP 的两个坑
 
-### ① 派生类在基类构造期间还不完整
+### 6.1 派生类在基类构造期间还不完整
 
 ```cpp
 template <typename D>
@@ -230,7 +230,7 @@ struct Base {
 
 这和 [构造与析构](../类与对象/构造与析构.md) 里「构造函数里不能 `shared_from_this`」是同一类问题。
 
-### ② 不能放进异构容器
+### 6.2 不能放进异构容器
 
 ```cpp
 std::vector<std::unique_ptr<Base<Impl>>> v;   // 每个派生类是不同的 Base<X>

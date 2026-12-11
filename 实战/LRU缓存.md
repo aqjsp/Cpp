@@ -107,7 +107,7 @@ void put(const Key& key, const Value& value) {
 
 ## 四、这份实现的三个真实局限
 
-### ① `get` 返回的是值拷贝
+### 4.1 `get` 返回的是值拷贝
 
 ```cpp
 std::optional<Value> get(const Key& key);   // 返回 Value 的副本
@@ -115,7 +115,7 @@ std::optional<Value> get(const Key& key);   // 返回 Value 的副本
 
 `Value` 是大对象时（比如 `std::string` 存了几 KB），每次命中都要拷一份。生产实现通常返回 `const Value*` 或 `shared_ptr<const Value>`，配合「值不可变」的约定。
 
-### ② 一把大锁，读也互斥
+### 4.2 一把大锁，读也互斥
 
 ```cpp
 std::lock_guard<std::mutex> lock(mutex_);   // get 也要加锁
@@ -133,7 +133,7 @@ size_t idx = std::hash<Key>{}(key) % shards_.size();
 
 每个分片一把锁，锁竞争降到 1/N。代价是「全局容量」变成「每分片容量」，淘汰不再全局最优。这是绝大多数生产缓存的做法。
 
-### ③ 没有过期时间
+### 4.3 没有过期时间
 
 只有「容量」这一个淘汰维度。要支持 TTL，得在节点里存时间戳，并在 `get` 时检查——或者用独立的定时轮清理。
 

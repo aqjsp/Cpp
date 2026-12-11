@@ -23,7 +23,7 @@ struct Printer<bool> {
 
 **全特化是「另起炉灶」**——它和主模板没有任何继承关系，完全是另一份代码。
 
-### 函数模板可以全特化，但不能偏特化
+### 1.1 函数模板可以全特化，但不能偏特化
 
 ```cpp
 template <typename T> void f(T) { }        // 主模板
@@ -67,7 +67,7 @@ struct Storage<std::pair<K, V>> {      // 偏特化：两个参数都约束
 
 **偏特化的匹配优先级**：越具体越优先。`Storage<int*>` 会选指针版而不是主模板。
 
-### 常见的实战用法：类型萃取
+### 2.1 常见的实战用法：类型萃取
 
 ```cpp
 template <typename T>
@@ -105,7 +105,7 @@ size_t size_of(const T&) {                           // 兜底
 
 **关键点**：非法发生在**函数签名的替换阶段**，不是函数体。函数体里的错误照样是硬错误。
 
-### `enable_if`：把条件塞进签名
+### 3.1 `enable_if`：把条件塞进签名
 
 ```cpp
 template <typename T,
@@ -118,7 +118,7 @@ only_int(42);      // ✅
 
 `std::enable_if_t<cond>` 在 `cond` 为假时**不存在这个类型** → 替换失败 → 该候选被移除。
 
-### 更常见的形态：用返回类型做开关
+### 3.2 更常见的形态：用返回类型做开关
 
 ```cpp
 template <typename T>
@@ -188,7 +188,7 @@ template <typename T> requires Integral<T> void f(T);
 void f(Integral auto x);
 ```
 
-### `requires` 表达式
+### 5.1 `requires` 表达式
 
 ```cpp
 template <typename T>
@@ -208,7 +208,7 @@ concept Container = requires(T t, const T ct) {
 | `{ expr } -> Concept;` | 要求表达式合法且返回值满足某个 concept |
 | `requires Concept<T>;` | 要求嵌套约束成立 |
 
-### concept 相比 SFINAE 的收益
+### 5.2 concept 相比 SFINAE 的收益
 
 | | SFINAE | concept |
 | --- | --- | --- |

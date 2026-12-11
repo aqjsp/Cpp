@@ -26,7 +26,7 @@ int main() {
 
 ## 一、vector 就是三只指针
 
-### 1.1、对象在栈上，元素在堆上
+### 1.1 对象在栈上，元素在堆上
 
 `std::vector<T>` 自己通常三个指针（或指针 + 两个 size）：`begin_`、`end_`、`cap_`。64 位上 `sizeof(vector<int>)` 常见 24。元素不在这 24 字节里。
 
@@ -48,7 +48,7 @@ int main() {
 
 下标类型是 `size_type`（无符号）。`for (int i = v.size() - 1; i >= 0; --i)` 在空 vector 上 `size() - 1` 下溢成巨大的正数。反向遍历用 `size_t` 小心，或用反向迭代器。
 
-### 1.2、连续：下标 O(1)，搬迁是税
+### 1.2 连续：下标 O(1)，搬迁是税
 
 元素按 `T` 的数组排，中间没有 per-element 堆头。遍历是顺序访存，cache 友好。`push_back` 均摊 O(1)，单次可能 O(n)（搬所有元素）。`insert` 在中间是 O(n)：后面的元素要挪。`erase` 同理。
 
@@ -73,7 +73,7 @@ v.reserve(100);                         // 先订容量，后面 push 不搬
 
 没有 `noexcept` 移动的类型，扩容可能拷 N 份。大 `string` / 又写了析构忘了移动的类，热路径上会看见分配器在跳。
 
-### 1.3、小对象、bool 特化、vector<T*>
+### 1.3 小对象、bool 特化、vector<T*>
 
 `vector<char>`、`vector<int>` 紧凑。`vector<std::string>` 每个 string 自己可能再堆上一块（SSO 短字符串除外）。`vector<vector<int>>` 是「指针数组 + 多块缓冲」，不是二维连续。要一块矩阵，用单 `vector` + 自己算下标，或专门的矩阵类型。
 
@@ -83,7 +83,7 @@ v.reserve(100);                         // 先订容量，后面 push 不搬
 
 ## 二、扩容：倍数、reserve、shrink
 
-### 2.1、几何增长
+### 2.1 几何增长
 
 缓冲满时，新容量通常是旧的 2 倍（libstdc++ 常见 2，MSVC 曾 1.5）。几何增长让 `push_back` 均摊 O(1)：N 次 push 的搬迁总量是 O(N)，不是 O(N²)。算术增长（每次 +10）会把均摊打成 O(N)。
 
@@ -106,7 +106,7 @@ for (int i = 0; i < 100; ++i) {
 
 `insert` 在中间：先保证容量（可能扩），再把尾部挪开，再构造新元素。失败路径要能把挪开的挪回来。所以 `T` 的移动 / 拷贝抛异常时，中间插入的安全档比 `push_back` 更脆，有的操作只给基本保证。
 
-### 2.2、reserve 是合同，不是提示
+### 2.2 reserve 是合同，不是提示
 
 `reserve(n)` 保证 `capacity() >= n`。之后只要 `size()` 不超过这个容量，`push_back` / `emplace_back` **不得使迭代器、指针、引用失效**。循环前能估到上限，先 `reserve`。这是消灭开头那类 bug 的正招，也是性能正招：少次分配、少次搬迁。
 
@@ -130,7 +130,7 @@ v.shrink_to_fit();                      // 请求释放；可能仍留着
 std::vector<int>().swap(v);             // 常见实现下容量变 0
 ```
 
-### 2.3、不要在循环里反复扩、也不要过度 reserve
+### 2.3 不要在循环里反复扩、也不要过度 reserve
 
 每次 `push_back` 前 `reserve(v.size()+1)` 等于把几何增长打成每次分配，O(N²)。估不准宁可让它自己翻倍。估得过大，内存峰值难看，但正确性还在。服务器上「每个请求 reserve 一百万」会把 RSS 打满——`reserve` 是合同也是账单。
 
@@ -155,7 +155,7 @@ if (!v.empty()) c_api(&v[0], v.size()); // 另一种写法，空则根本不调
 
 ## 三、失效规则：哪一次操作废掉哪一类句柄
 
-### 3.1、vector / string / deque 的连续（或半连续）
+### 3.1 vector / string / deque 的连续（或半连续）
 
 指向元素的迭代器、指针、引用，在「这个元素被挪走或析构」时失效。`vector`：
 
@@ -193,7 +193,7 @@ for (std::size_t i = 0; i < v.size(); ++i) {
 
 ---
 
-### 3.2、deque：两端，块状
+### 3.2 deque：两端，块状
 
 `deque` 分块，块指针表再指到固定大小的块。头尾 `push`/`pop` 均摊 O(1)，不搬所有元素。下标仍 O(1)（算块 + 块内偏移），常数比 vector 大。中间 `insert`/`erase` 仍 O(n)。
 
@@ -204,7 +204,7 @@ for (std::size_t i = 0; i < v.size(); ++i) {
 
 deque 适合「两端进出、偶尔下标」。不要当 vector 用——局部性差一截。也不要当 list 用——中间删仍贵。
 
-### 3.3、list / forward_list：只失效被删的
+### 3.3 list / forward_list：只失效被删的
 
 `list` 双向链表，节点各自堆分配。`insert` / `erase` 不搬其他元素：只有被擦除的迭代器失效，其他一律有效。`splice` 整段 O(1) 挪到另一个 list（同分配器）。没有随机下标，`size` 在 C++11 起 O(1)。
 
@@ -220,7 +220,7 @@ for (auto it = ls.begin(); it != ls.end(); ) {
 
 `forward_list` 单向，没有 `size()`，`before_begin()`，更省一个指针。更窄的场景。
 
-### 3.4、关联容器：键序或哈希
+### 3.4 关联容器：键序或哈希
 
 `map` / `set`：结点树（通常红黑树）。迭代器只在该结点被 erase 时失效。`insert` 不使已有迭代器失效。`erase(it)` 返回下一个（C++11），同样接返回值。下标 `map[k]`：**不存在则插入**默认值，这是读路径上的坑。只查用 `find` / `count` / C++20 `contains`，C++17 用 `find != end`。
 
@@ -254,7 +254,7 @@ C++17 结点句柄：`extract` 把结点从容器摘下来不析构，改 key �
 
 ## 四、底层原理
 
-### 4.1、基本实现
+### 4.1 基本实现
 
 先看源码：
 
@@ -475,13 +475,13 @@ struct _Vector_impl_data {
 
 以上便是vector底层的一些实现。
 
-### 4.2、扩容策略
+### 4.2 扩容策略
 
 看完了上面的一些底层实现，可以很清晰的知道容器的容量（capacity）和大小（size）是怎么来的。
 
 那么，它的扩容策略怎么实现，继续往下看。
 
-### 4.3、什么时候扩容？
+### 4.3 什么时候扩容？
 
 当调用 `push_back()` 或其他插入方法时，`std::vector` 会检查是否有足够的空间来容纳新元素。如果没有足够空间，即 `_M_finish == _M_end_of_storage`，则会触发扩容操作。
 
@@ -523,7 +523,7 @@ void push_back(const value_type& __x)
 1. 如果`_M_finish`还没有到`_M_end_of_storage`的时候，直接会将元素添加到`_M_finish`后面；
 2. 如果超出`_M_end_of_storage`，就会调用`_M_realloc_insert(end(), __x);`。
 
-### 4.4、怎么扩容？
+### 4.4 怎么扩容？
 
 这里就要从`_M_realloc_insert(end(), __x);`说起。
 
@@ -656,7 +656,7 @@ _M_check_len(size_type __n, const char* __s) const
 
 ## 五、一些成员函数
 
-### 5.1、`resize()`
+### 5.1 `resize()`
 
 允许你调整 `vector` 容器的大小，**增大或缩小容器的大小**。
 
@@ -720,7 +720,7 @@ void _M_erase_at_end(pointer __pos)
 
 具体源码就在这里不展示了，大家有兴趣可以去看看。
 
-### 5.2、`reserve（）`
+### 5.2 `reserve（）`
 
 用于 **预先分配内存**，以避免频繁的内存重新分配和拷贝操作。通过提前分配足够的内存，能够提高程序的性能，尤其是在已知容器大小或元素数量时。
 
@@ -776,7 +776,7 @@ void vector<_Tp, _Alloc>::reserve(size_type __n)
 }
 ```
 
-### 5.3、`emplace_back()`
+### 5.3 `emplace_back()`
 
 用于在容器末尾构造一个新元素。它与 `push_back` （上面已详细讲解，这里不再赘述）类似，但有一个重要的区别：`emplace_back` 直接在 `vector` 内部构造元素，而不是先创建元素后再将其复制或移动到 `vector` 中。这意味着 `emplace_back` 可能会比 `push_back` 更高效，尤其是在元素类型较为复杂、构造过程昂贵时。
 
@@ -808,7 +808,7 @@ vector<_Tp, _Alloc>::emplace_back(_Args&&... __args)
 }
 ```
 
-### 5.4、`erase()`
+### 5.4 `erase()`
 
 用于从容器中删除一个或多个元素。它具有灵活的使用方式，允许删除单个元素或删除一个元素范围。`erase` 会修改容器的大小，并且会重新调整容器中元素的排列顺序。
 

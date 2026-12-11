@@ -83,7 +83,7 @@ Vtable for 'Base' (6 entries).
 
 ## 二、第二层：对象什么时候开始存在
 
-### 1、存储不等于对象
+### 2.1 存储不等于对象
 
 我当时的回答是“构造完就存在”。面试官接着问：
 
@@ -107,7 +107,7 @@ A* q = new (buf) A{2};                     // 同一块存储上，开始第二�
 
 `q` 指向第二个 `A`，没问题。问题是：**`p` 现在指向谁？**
 
-### 2、旧指针 `p` 还指向新对象吗
+### 2.2 旧指针 `p` 还指向新对象吗
 
 标准里有一条很细的规则（[basic.life]/8），大意是：
 
@@ -135,7 +135,7 @@ std::printf("%d\n", std::launder(p)->x); // OK：指向新对象
 
 `std::launder(p)` 不分配、不构造，它只是把指针的“对象归属”更新到新对象。**它解决的是“指针指向谁”，不是“对象怎么来的”。**
 
-### 3、`construct_at`、`start_lifetime_as`
+### 2.3 `construct_at`、`start_lifetime_as`
 
 C++20 起，`std::construct_at` / `std::destroy_at` 把“在已有存储上构造/析构”写得更清楚：
 
@@ -152,7 +152,7 @@ C++23 的 `std::start_lifetime_as<T>` 更直接：在一段已有字节上开始
 - **C++20**：P0593 引入了 implicit-lifetime 类型的隐式对象创建规则，`malloc` / `operator new` 对这类类型可以隐式开始生命周期；但只要类型有非平凡构造/析构，还是要显式构造。
 - **C++23**：`std::start_lifetime_as` 是另一条明确的路。
 
-### 4、面试官的追问
+### 2.4 面试官的追问
 
 > “那如果对象不构造，直接写成员呢？”
 >
@@ -197,7 +197,7 @@ std::printf("%d\n", f(reinterpret_cast<float*>(&iv), &iv));
 
 > “`float*` 和 `int*`，编译器凭什么认为它们不指向同一块内存？”
 
-### 1、`reinterpret_cast` 只改了类型
+### 3.1 `reinterpret_cast` 只改了类型
 
 `reinterpret_cast<float*>(&iv)` 没有搬动任何字节。它只是把 `&iv` 这个地址，贴上了一张 `float*` 的标签。
 
@@ -224,7 +224,7 @@ int x = iv;                                  // 再用 int 读
 
 它甚至不需要读内存。`-O2` 的汇编里，`return *ip` 变成了 `mov w0, #1`。
 
-### 2、标准的别名清单
+### 3.2 标准的别名清单
 
 标准（[basic.lval]/11）列的是：一个对象的存储值，可以通过下面这些 glvalue 访问：
 
@@ -244,7 +244,7 @@ int x = iv;                                  // 再用 int 读
 
 ![同一块内存，两个类型](../image/alias-two-types-v1.png)
 
-### 3、TBAA：编译器怎么用这张清单
+### 3.3 TBAA：编译器怎么用这张清单
 
 优化器里有一个分析叫 TBAA（Type-Based Alias Analysis）：它按类型给指针分组，`float*` 一组，`int*` 一组，然后假设两组不重叠。
 
@@ -294,7 +294,7 @@ ret i32 1
 
 这不是“优化太激进”。这是你把“这两个指针不重叠”的假设权，交给了编译器。
 
-### 4、`char*` 为什么能“修好”
+### 3.4 `char*` 为什么能“修好”
 
 把 `float*` 换成 `char*`：
 
@@ -310,7 +310,7 @@ __attribute__((noinline)) int g(char* cp, int* ip) {
 
 这证明了“别名权限”是真实存在的：换个类型，优化器的假设就变了。
 
-### 5、正确写法：`memcpy` / `bit_cast`
+### 3.5 正确写法：`memcpy` / `bit_cast`
 
 ```cpp
 int u = 1;
@@ -336,7 +336,7 @@ std::memcpy(&h, buf, sizeof h);
 
 ![正确写法：memcpy / bit_cast 拷字节，不是换指针类型](../image/alias-memcpy-v1.png)
 
-### 6、`-O0` 和 `-O2` 的汇编
+### 3.6 `-O0` 和 `-O2` 的汇编
 
 `-O0` 的 `f`：
 
@@ -413,7 +413,7 @@ __Z1fi:
 >
 > 面试官：那就直接写 `x == INT_MAX`，别依赖溢出。
 
-### 1、无符号溢出是定义好的
+### 4.1 无符号溢出是定义好的
 
 ```cpp
 __attribute__((noinline)) bool f(unsigned x) {
@@ -430,7 +430,7 @@ cset w0, ne
 
 也就是“`x != UINT_MAX`”。因为无符号溢出按 2^N 回绕是定义好的，编译器不能假设它不发生。
 
-### 2、UBSAN 能抓溢出，抓不到别名
+### 4.2 UBSAN 能抓溢出，抓不到别名
 
 这里有一个很容易误判的点：
 
@@ -450,7 +450,7 @@ UBSAN 能抓有符号溢出，因为它在加法后面插了检查。
 - UBSAN 抓得到的，也不等于所有 UB 都能抓；
 - 别把“sanitizer 没报”当成“代码没问题”。
 
-### 3、UB 的类别
+### 4.3 UB 的类别
 
 面试官最后让我把 UB 分类。我列了几类：
 
@@ -485,55 +485,55 @@ UBSAN 能抓有符号溢出，因为它在加法后面插了检查。
 
 面试官接着把问题拆成十个小问。下面是我整理后的版本。
 
-### 1、`launder` 什么时候必须用？
+### 5.1 `launder` 什么时候必须用？
 
 当你在旧存储上构造了新对象，并且旧指针要指向新对象时。尤其是新对象有 `const` 成员、引用成员，或者是基类子对象——这些情况下，旧指针不会自动指向新对象，必须 `std::launder`。
 
 反例就是前面的 `struct A { const int x; }`：不 `launder`，`p->x` 还是旧对象的 `x`；`std::launder(p)->x` 才是新对象的。
 
-### 2、`memcpy` 总是安全吗？
+### 5.2 `memcpy` 总是安全吗？
 
 不是。它对 trivially copyable 类型安全；对 `std::string` 这种非 trivially copyable 类型，`memcpy` 会绕过构造/析构，通常是错的。目标对象还必须已经存在；`memcpy` 不创建对象。
 
 另外，`memcpy` 拷的是对象表示，padding 字节不保证稳定；拿它直接拷结构体去序列化，跨平台/跨编译器容易出问题。
 
-### 3、`bit_cast` 和 `memcpy` 有什么区别？
+### 5.3 `bit_cast` 和 `memcpy` 有什么区别？
 
 `bit_cast` 是 C++20 的编译期工具，要求源和目标大小一致、trivially copyable，返回一个新值；`memcpy` 是运行时拷贝，目标对象要先存在。两者都不触发严格别名。
 
 `bit_cast` 还是 `constexpr` 的，要求 `sizeof(To) == sizeof(From)`；它不碰原对象，也不建立指针别名。
 
-### 4、`union` 读非活跃成员为什么是 UB？
+### 5.4 `union` 读非活跃成员为什么是 UB？
 
 C++ 里 union 同一时刻只有一个活跃成员；读非活跃成员是 UB（公共初始序列除外）。很多编译器支持这种写法，但它是扩展，不是可移植标准。要类型双关，用 `memcpy`/`bit_cast`。
 
-### 5、`malloc` 在 C++17 和 C++20 有什么区别？
+### 5.5 `malloc` 在 C++17 和 C++20 有什么区别？
 
 C++17 里 `malloc` 只给存储，不给对象，直接写成员是 UB，要先 placement new。C++20 起，implicit-lifetime 类型可以依赖隐式对象创建（P0593）；有非平凡构造/析构的类型仍要显式构造。C++23 的 `start_lifetime_as` 是另一条路。
 
-### 6、`start_lifetime_as` 和 `launder` 有什么区别？
+### 5.6 `start_lifetime_as` 和 `launder` 有什么区别？
 
 `start_lifetime_as` 是“开始一个对象的生命周期”，把已有字节解释成 `T`；`launder` 是“取得指向已经存在的新对象的指针”。一个解决“对象还没开始”，一个解决“指针归属”。
 
-### 7、指针 provenance 是什么？
+### 5.7 指针 provenance 是什么？
 
 指针不只是整数地址，它还带着“指向哪个对象/哪块存储”的信息。标准没有正式用 provenance 这个词，但别名规则、生命周期规则，实际上都是按这个“归属”写的。`reinterpret_cast` 改的是类型标签，不是归属。
 
-### 8、`-fno-strict-aliasing` 和 `-fwrapv` 有什么区别？
+### 5.8 `-fno-strict-aliasing` 和 `-fwrapv` 有什么区别？
 
 `-fno-strict-aliasing` 关掉 TBAA，对应别名 UB；`-fwrapv` 把有符号溢出定义成回绕，对应溢出 UB。两个 flag 修的是两类不同的问题，都不能替代代码修复。
 
-### 9、为什么 UBSAN 抓不到别名，却能抓溢出？
+### 5.9 为什么 UBSAN 抓不到别名，却能抓溢出？
 
 溢出检查可以插在加法/乘法后面；别名是优化器的假设，没有一条运行时指令可以检查“这两个指针是不是按标准别名”。所以 TBAA 的问题只能靠规则、差分测试和代码审查。
 
-### 10、为什么 `-O0` 不能当证据？
+### 5.10 为什么 `-O0` 不能当证据？
 
 `-O0` 不优化，UB 只是“碰巧按你想的执行”。`-O2` 才会利用标准给的假设。验证 UB，至少跑 `-O2`，再用 `-O2 -fno-strict-aliasing` / `-O2 -fwrapv` 做差分。
 
 ## 六、第六层：工程结论
 
-### 1、类型双关，不要用 `reinterpret_cast`
+### 6.1 类型双关，不要用 `reinterpret_cast`
 
 ```cpp
 int u = 1;
@@ -550,7 +550,7 @@ std::memcpy(&good, &u, sizeof good);        // C++17
 auto also_good = std::bit_cast<float>(u);   // C++20
 ```
 
-### 2、`placement new` 之后，旧指针不要再用
+### 6.2 `placement new` 之后，旧指针不要再用
 
 ```cpp
 A* p = new (buf) A{1};
@@ -562,7 +562,7 @@ use(std::launder(p));     // 要
 
 更现代的做法是 `std::construct_at` / `std::destroy_at`。
 
-### 3、`malloc` 的存储，先构造再用
+### 6.3 `malloc` 的存储，先构造再用
 
 C++17 里，`malloc` 只给存储：
 
@@ -576,14 +576,14 @@ std::free(mem);
 
 C++20 起，implicit-lifetime 类型可以依赖隐式对象创建；有非平凡构造/析构的类型，别省这一步。
 
-### 4、`-O0` 通过不算证据
+### 6.4 `-O0` 通过不算证据
 
 - 至少用 `-O2` 跑一遍；
 - 再用 `-O2 -fno-strict-aliasing` / `-O2 -fwrapv` 做差分；
 - 并发用 TSan，内存错误用 ASAN，溢出用 UBSAN；
 - 但要知道它们各自抓不到什么。
 
-### 5、一张判据表
+### 6.5 一张判据表
 
 | 你要做什么 | 用什么 | 不要用什么 |
 | --- | --- | --- |
@@ -600,7 +600,7 @@ C++20 起，implicit-lifetime 类型可以依赖隐式对象创建；有非平�
 >
 > 我：UB 不是“必然出错”，是“编译器可以合法假设它不发生”。
 
-### 6、面试回答模板
+### 6.6 面试回答模板
 
 如果面试官问这段代码为什么 `-O2` 返回 1：
 
@@ -614,7 +614,7 @@ C++20 起，implicit-lifetime 类型可以依赖隐式对象创建；有非平�
 
 下面这些文件都能单独编译。默认用 `clang++ 17`，`arm64`；不同编译器的输出会不同，但现象和规则一致。
 
-### 1、`alias.cpp`
+### 7.1 `alias.cpp`
 
 ```cpp
 #include <cstdio>
@@ -648,7 +648,7 @@ clang++ -std=c++17 -O2 -mllvm -print-after-all -c alias.cpp -o /dev/null > passe
 -O2 -fno-strict-aliasing   1073741824
 ```
 
-### 2、`overflow.cpp`
+### 7.2 `overflow.cpp`
 
 ```cpp
 #include <climits>
@@ -679,7 +679,7 @@ clang++ -std=c++17 -O2 -fsanitize=undefined overflow.cpp -o overflow_ubsan && ./
 UBSAN              runtime error: signed integer overflow
 ```
 
-### 3、`alias_char.cpp`
+### 7.3 `alias_char.cpp`
 
 ```cpp
 #include <cstdio>
@@ -702,7 +702,7 @@ clang++ -std=c++17 -O2 alias_char.cpp -o alias_char && ./alias_char
 
 预期：`2`。`char*` 可以别名任何对象，编译器必须重新读 `*ip`。
 
-### 4、`memcpy.cpp`
+### 7.4 `memcpy.cpp`
 
 ```cpp
 #include <cstdio>
@@ -722,7 +722,7 @@ clang++ -std=c++17 -O2 memcpy.cpp -o memcpy_demo && ./memcpy_demo
 
 预期：`1073741824`。
 
-### 5、`bit_cast.cpp`
+### 7.5 `bit_cast.cpp`
 
 ```cpp
 #include <bit>
@@ -741,7 +741,7 @@ clang++ -std=c++20 -O2 bit_cast.cpp -o bit_cast_demo && ./bit_cast_demo
 
 预期：`1073741824`。
 
-### 6、`launder.cpp`
+### 7.6 `launder.cpp`
 
 ```cpp
 #include <cstdio>
@@ -770,7 +770,7 @@ clang++ -std=c++17 -O2 launder.cpp -o launder_demo && ./launder_demo
 
 预期：在 clang 17 上，`p->x` 和 `launder(p)->x` 这次都打印 2。但这不代表 `p->x` 合法；标准说它是 UB，`launder(p)->x` 才是定义良好的写法。
 
-### 7、`union_pun.cpp`
+### 7.7 `union_pun.cpp`
 
 ```cpp
 #include <cstdio>
@@ -793,7 +793,7 @@ clang++ -std=c++17 -O2 union_pun.cpp -o union_pun && ./union_pun
 
 预期：`1073741824`。它能跑，但读非活跃成员在 C++ 里仍是 UB，不要拿它当可移植写法。
 
-### 8、`alias.ll` 里要看的两行
+### 7.8 `alias.ll` 里要看的两行
 
 ```llvm
 store i32 1, ptr %1, align 4, !tbaa !6
