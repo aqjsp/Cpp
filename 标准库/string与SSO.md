@@ -2,9 +2,7 @@
 
 string 不是 vector<char>：短字符串优化让它在 16 字节内完全不碰堆，但「连续」和「失效」的规则又和 vector 一致。
 
-## string、SSO 与「连续」的亲戚
-
-### 六、string、SSO、以及「连续」的亲戚
+## 一、string、SSO、以及「连续」的亲戚
 
 #### 1、string 不是 vector\<char\>，但失效像
 
@@ -44,49 +42,5 @@ a.push_back('!');                       // 可能仍 SSO，p 可能仍有效；�
 `unordered_map` 的 `rehash(n)` / `reserve(n)` 在已知最终元素数时先订桶，避免查找路径上 rehash 把迭代器废掉。迭代器稳定性：C++17 哈希表是结点式，元素引用在 insert 导致 rehash 后仍有效，**迭代器**仍废。代码里握着 `it` 边插边用，按会废处理。握着 `&map[k]` 当元素地址，rehash 后仍指向那个结点——这是和 `vector` 不同的点。不要把这条推广到「哈希表什么都不废」。
 
 `equal_range` 在 `multimap` 上给出同键区间，区间在没 erase 这些结点时有效。`lower_bound` / `upper_bound` 是树的专长，哈希表没有有序边界（`unordered_multimap` 的 `equal_range` 只是同键桶内范围，无全序）。需要「>= k 的第一个」用 `map`，不要对哈希表排序键。
-
----
-
-### 七、对照 Python list、Go slice
-
-#### 1、list 是指针数组，vector 是值数组
-
-Python `list` 底层是 `PyObject*` 的连续数组，扩容同样几何增长。元素对象在堆上，list 槽里是指针。`a = lst[0]; lst.append(x)` 之后 `a` 仍指着那个对象——你握的是对象，不是槽。C++ `vector<int>` 的元素就是 int 本身，扩容把 int 搬到新地址。`vector<string>` 搬的是 string 对象（SSO 或指针偷走），不是 Python 那种「永远再间接一次」。
-
-所以 Python 里「取出元素再 append」安全；C++ 里「取出指针 / 引用 / 迭代器再 push_back」不安全。Go 的 `s := a[0]; a = append(a, x)`：`s` 若是 int 是拷贝；若 `a` 是 `[]T`、`s := a[0:1]`，append 可能换数组，旧 slice 仍指旧数组——Go 的坑在「两个 slice 共享还是不共享」，C++ 的坑在「句柄还指不指得上」。
-
-Python `list` 可以异构：`[1, "a", None]`。C++ `vector<T>` 元素类型钉死。要异构：`vector<variant<...>>` 闭集，或 `vector<unique_ptr<Base>>` 开集。不要 `vector<void*>` 当异构袋——类型和所有权都丢了。Go 的 `[]any`（以前 `[]interface{}`）类似擦除，每个元素一个接口值；C++ 没有默认的那个袋。
-
-`list.sort` 在 Python 是 Timsort，稳定。C++ `std::sort` 不保证稳定，`std::stable_sort` 才稳，要额外内存。`list.reverse` 对应 `std::reverse`。不要假设 `sort` 稳，比较器相等的元素相对位置会换。
-
----
-
-#### 2、Go slice 头 vs vector 三指针
-
-Go slice 是 `{ptr, len, cap}`，值拷贝这个头，底层数组共享。`b := a; append` 到 cap 内，`a` 能看见；超出 cap 换数组，`a` 看不见。C++ `vector` 拷贝是深拷整份元素；要共享用 `shared_ptr<vector<T>>` 或干脆别共享、传引用。不要把 Go 的 slice 赋值直觉用在 `vector b = a` 上——入门篇写过，这里钉在扩容上：C++ 没有「共享底层数组的 vector 赋值」。
-
-`string_view` / C++17 没有标准 `span`（C++20 才有），观察连续缓冲用指针 + 长度或自己写 span。观察者同样在 `vector` 扩容后悬空。`string_view` 指着 `string` 或字面量，`string` 扩容 / 析构后 view 悬。和迭代器同一类合同。
-
-Go 里 `s = s[:0]` 保留 cap，对应 `v.clear()` 保留 capacity。`s = nil` 丢掉底层数组，对应 `vector<T>().swap(v)`。Go 没有 `shrink_to_fit` 这种请求接口，GC 扫不到的数组靠你不再引用。C++ 必须显式还堆，否则 RSS 钉在历史峰值——服务端循环里 `clear` 不 `shrink` 是常见的「内存只涨不跌」。该不该 shrink：热路径保留容量避免再分配；请求结束、对象要活很久且这次特别大，再还。
-
-`append` 的第一个返回值必须接：`a = append(a, x)`。C++ `push_back` 是成员，改的就是这个对象，没有「忘了接返回值」这一种 slice 事故，换成「忘了失效」。两种语言的连续缓冲，坑的形状不同，根都是「底层数组可能换」。
-
----
-
-#### 3、字典
-
-Python `dict` 是哈希 + 插入序。Go `map` 是哈希，遍历顺序每次可能不同。C++ `map` 是树（键序），`unordered_map` 是哈希（桶序，rehash 会变）。要从 Python 过来：默认别用 `map` 当 dict，多数场景 `unordered_map` 更接近；要有序遍历再 `map` 或 `vector` + sort。`map[k]` 插入默认值这点，Python 的 `d[k]` 没有键是 `KeyError`，Go 的 `m[k]` 没有键是零值且不插入——三门语言三个行为，C++ 的 `operator[]` 最「有副作用」。
-
-`unordered_map` 的桶里是链表或开寻址（实现定义，C++17 标准只要求结点容器的引用稳定性：元素指针在 rehash 后仍有效）。不要依赖遍历顺序。不要依赖 `max_load_factor` 的默认值在所有库上一样。自定义 `Key` 必须 `==` 与 `hash` 一致：`a == b` 则 `hash(a) == hash(b)`。不相等的键哈希碰撞只影响性能；相等的键哈希不同是正确性 bug，查找会丢。
-
-`map` 的键是 `const`：`it->first` 不能改。改键等于换结点，C++17 `extract` 再改再插。`[]` 对 `map<K, unique_ptr<V>>` 在缺失时尝试插入默认 `unique_ptr`（空），然后你再赋值——合法。对不可默认构造的 `V`，`[]` 编译失败，用 `try_emplace` / `insert_or_assign`（C++17）。`try_emplace` 只在键不存在时构造映射值，避免先造一个临时再扔掉。热路径插入用它，不要 `m[k] = V{...}` 那种必须 `V` 可默认构造 + 可赋值的路径。
-
-```cpp
-std::map<int, std::string> m;
-m.try_emplace(1, 10, 'a');              // 只在没有 1 时构造 string(10, 'a')
-m.insert_or_assign(1, "b");             // 有则赋，无则插
-```
-
-Python `d.setdefault` / `d[k] = v` 混在一起；C++ 把「只在缺失时造」和「有则覆盖」拆开。从 Python 过来会把 `[]` 当 lookup，这是容器篇最贵的一处误读。
 
 ---
