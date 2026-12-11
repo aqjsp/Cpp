@@ -1,0 +1,51 @@
+name: ctor-depth
+
+on:
+  push:
+    branches: [ci/ctor-depth]
+
+permissions:
+  contents: write
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang g++ binutils
+
+      - name: Collect environment
+        run: |
+          mkdir -p ci/ctor-depth/results
+          {
+            uname -a
+            clang++ --version
+            g++ --version
+          } > ci/ctor-depth/results/00-env.txt
+
+      - name: Build and run
+        run: |
+          set +e
+          ulimit -c 0
+          cd ci/ctor-depth
+
+          for p in virtual_base_init member_throw array_new exit_dtor; do
+            clang++ -std=c++17 -O0 -g -Wall -Wextra "$p.cpp" -o "$p" \
+              > "results/$p.build.txt" 2>&1
+            echo "build_exit=$?" >> "results/$p.build.txt"
+            ./"$p" > "results/$p.txt" 2>&1
+            echo "exit=$?" >> "results/$p.txt"
+          done
+
+      - name: Commit results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ci/ctor-depth/results
+          git commit -m "ci: ctor depth results [skip ci]" || true
+          git push
