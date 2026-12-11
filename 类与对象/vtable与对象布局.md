@@ -1,7 +1,5 @@
 # 面试官问我一个虚函数调用发生了什么，我把内存图拆开了
 
-大家好，我是 Q。
-
 虚函数是面试里绕不过去的一题。面试官通常不会让你默写定义，而是顺着你的回答往下追问。
 
 “一个虚函数调用，底层发生了什么？”
@@ -30,8 +28,6 @@ p->f();
 答案不是一句“查表”就完了。要拆成对象、表、槽、`thunk` 四步。数字来自本机 `clang++ 17` 在 `arm64` 上打出来的 `record layout`、`vtable layout` 和汇编，不是凭记忆写的。不同 `ABI` 的细节会变，模型不变。
 
 ![vtable 与对象布局](../image/vtable-cover-v2.png)
-
----
 
 ## 一、对象里多出来的那 8 个字节
 
@@ -112,8 +108,6 @@ n    = 0x16f0a2a30
 - **时间**：每次虚调用多一次 `load`、一次间接跳转；更贵的是挡住内联，后面一串小函数都露在外面。
 
 但它不是没有代价的“语法糖”。`virtual` 一旦写上，对象就不再是标准布局，不能当 `C struct` 直接 `memcpy` 到别处还指望虚调用正确，跨语言/跨模块的布局也开始受 `ABI` 约束。
-
----
 
 ## 二、表里不止函数指针
 
@@ -292,8 +286,6 @@ error: use of dynamic_cast requires -frtti
 
 读这张表常犯的一个错，是把 `offset_to_top` 当成析构偏移；用 `dynamic_cast<void*>` 打一次地址就能对上。
 
----
-
 ## 三、覆盖只是换一个槽
 
 #### 1、`Derived` 只换了三个位置
@@ -412,8 +404,6 @@ call_final:
 间接跳转还要吃分支预测和 `Spectre` 缓解（`retpoline` / `IBT`）的成本；安全加固越重，虚调用越贵。这也是为什么高频交易、音视频这类热路径，宁愿用模板或 `variant` 把派发挪到编译期。
 
 别把它们当优化技巧。先问要不要运行时多态，再谈怎么省这一跳；虚函数不是默认，是需要时才打开的开关。
-
----
 
 ## 四、多继承要调两次 `this`
 
@@ -554,8 +544,6 @@ dynamic_cast<void*>(py)=0x16d21e820  &z=0x16d21e820
 ```
 
 它读 `py` 指向的 B 子表，取 `offset_to_top(-16)`，加到 `py` 上，得到完整对象。`offset_to_top` 的第二个用途在这里。`dynamic_cast<Y*>(px)` 反向也要走 `RTTI` 图，不只是加减偏移，所以它比 `static_cast` 慢得多。
-
----
 
 ## 五、虚继承把基类挪到对象尾部
 
@@ -699,8 +687,6 @@ Construction vtable for ('VB', 0) in 'VD' (13 entries).
 
 主表槽是 `VB::vf`，不是 `VD::vf`。因为 `VD` 还没构造完，`VB` 构造期间的虚调用只能落到 `VB`；构造完，`vptr` 换成最终表，才指向 `VD::vf`。`VTT` 就是这些 `construction vtable` 的指针数组，构造器按阶段取用。
 
----
-
 ## 六、构造的时候 `vptr` 指向谁
 
 ![构造析构期间 vptr 的切换](../image/vtable-ctor-dtor-v1.png)
@@ -748,8 +734,6 @@ Java 在构造里调 `self.method()` 会落到派生覆盖（派生字段还是�
 
 从这两门语言过来，容易把“构造里调到基类”误判成“对象造错了”。对象是对的，绑定是按当前构造层走的。
 
----
-
 ## 七、槽位顺序就是 `ABI`
 
 ![槽位顺序一变，旧插件就对不上](../image/vtable-abi-v1.png)
@@ -784,8 +768,6 @@ struct Base {
 #### 3、`typeid` 的名字不是协议
 
 前面看到 `1Z`。`type_info::name()` 是实现定义的，`libstdc++`/`libc++`/`MSVC` 三种输出，跨编译器、跨版本都可能变。日志里想要可读类型名，自己维护 `virtual const char* name() const`，或编译期反射（C++26）再生成。不要把 `typeid().name()` 写进协议、数据库、缓存 `key`。
-
----
 
 ## 八、面试官会追着问的地方
 
@@ -830,8 +812,6 @@ struct Base {
 **Q10  `typeid(*p).name()` 能当协议吗？**
 
 不能。实现定义，`libc++` 给 `1Z`，`libstdc++` 给 `7Derived`，`MSVC` 又是另一种；跨编译器、跨版本都不稳。要稳定名字就自己写虚函数返回，或编译期生成。
-
----
 
 ## 九、把这套东西跑一遍
 
@@ -961,8 +941,6 @@ objdump -d --demangle vtable_lab.o | grep -A8 'non-virtual thunk to C::fb'
 - `CD cd;` 构造和析构各打印一次 `CB::who`。
 
 把 `B::~B` 改成非虚，再 `delete pbb;`，加 `ASAN`，能看到堆错误或泄漏；把 `B*` 的转换改成 `reinterpret_cast`，`call_fb` 会调到错误的位置。这两个实验比背十遍“虚析构要虚”有用。
-
----
 
 ## 十、最后一跳
 
@@ -1226,6 +1204,5 @@ int main() { D d; B* p = &d; return dynamic_cast<D*>(p) != nullptr; }
 clang++ -std=c++17 -fno-rtti -c nortti.cpp -o /dev/null
 ## 预期：error: use of dynamic_cast requires -frtti
 ```
-
 
 往期精选：

@@ -2,11 +2,8 @@
 
 string 不是 vector<char>：短字符串优化让它在 16 字节内完全不碰堆，但「连续」和「失效」的规则又和 vector 一致。
 
----
+## string、SSO 与「连续」的亲戚
 
-## 第一部分 · string、SSO 与「连续」的亲戚
-
-> 来源：`进阶/STL与vector.md`
 ### 六、string、SSO、以及「连续」的亲戚
 
 #### 1、string 不是 vector\<char\>，但失效像

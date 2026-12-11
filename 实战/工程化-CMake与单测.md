@@ -5,8 +5,6 @@
 > **读完你能**：给一个多文件 C++ 项目配上 CMake、Debug/Release、sanitizer 和最小可用的单元测试
 > **配套文件**：`CMakeLists.txt`（19 行）
 
----
-
 ## 一、为什么不能一直手敲 g++
 
 单文件时：
@@ -22,8 +20,6 @@ g++ -std=c++17 -O2 main.cpp -o app
 - 换台机器全是路径问题
 
 CMake 的价值不是「帮你敲 g++」，而是**描述依赖关系**，让增量编译和跨平台成为默认行为。
-
----
 
 ## 二、这份 CMakeLists 逐行看
 
@@ -69,8 +65,6 @@ endif()
 
 `PRIVATE` 表示「只用于编译这个目标，不传给依赖它的目标」。还有 `PUBLIC`（自己用也给依赖者用）和 `INTERFACE`（自己不用，只给依赖者用）。
 
----
-
 ## 三、Debug / Release 与 sanitizer
 
 CMake 默认有四种构建类型：`Debug`、`Release`、`RelWithDebInfo`、`MinSizeRel`。切换靠 `-DCMAKE_BUILD_TYPE`：
@@ -102,8 +96,6 @@ cmake --build build-asan -j && ./build-asan/cpp_suite
 ASan 抓越界、UAF、double free；UBSan 抓有符号溢出、空指针解引用、非法移位。**这两个开着跑一遍测试，能挡掉大部分内存类 bug**。
 
 线程相关的用 TSan（`-fsanitize=thread`），注意它与 ASan **不能同时开**——两个都要就得分两次构建。
-
----
 
 ## 四、单元测试：不引入第三方库的最小方案
 
@@ -213,8 +205,6 @@ add_test(NAME cpp_tests COMMAND cpp_tests)
 cmake --build build -j && ctest --test-dir build --output-on-failure
 ```
 
----
-
 ## 五、要扩展时，改成 target 驱动
 
 当前写法有个隐患：`include_directories` 是**全局**的。一旦加第二个可执行文件（比如测试），它也会继承这些路径——通常不是问题，但目录一多就会互相污染。
@@ -247,8 +237,6 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 ```
 
----
-
 ## 六、当前工程缺的三样东西
 
 1. **没有测试**。9 个组件全靠 `main.cpp` 手工跑一遍看输出——改动之后没有任何自动校验。
@@ -256,8 +244,6 @@ endif()
 3. **没有 sanitizer 配置**。`memory_pool` 里那些「重复释放会成环」的坑，恰恰是 ASan 最擅长抓的。
 
 补齐顺序建议：**先加测试**（能复现 bug 才有意义）→ 再加 ASan 构建 → 最后接 CI。
-
----
 
 ## 七、一份完整可用的 CMakeLists
 
@@ -317,8 +303,6 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
-
----
 
 ## 八、检查清单
 
