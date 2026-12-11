@@ -4,7 +4,7 @@ string 不是 vector<char>：短字符串优化让它在 16 字节内完全不�
 
 ## 一、string、SSO、以及「连续」的亲戚
 
-#### 1、string 不是 vector\<char\>，但失效像
+### 1、string 不是 vector\<char\>，但失效像
 
 `std::string` 连续、几何增长、`push_back` / `append` 可能重分配，迭代器 / 指针 / 引用 / `string_view` 全部失效。短字符串实现常 SSO（small string optimization）：小缓冲开在对象内部，没有堆。`sizeof(string)` 常见 24 或 32。SSO 阈值常见 15 或 22 个 `char`（还要 `\0`）。超过才上堆。
 
@@ -25,13 +25,13 @@ a.push_back('!');                       // 可能仍 SSO，p 可能仍有效；�
 
 ---
 
-#### 2、array、valarray、bitset
+### 2、array、valarray、bitset
 
 `std::array<T, N>` 是对象内连续，`sizeof` 约 `N * sizeof(T)`，没有堆，拷贝就是 N 个 T。迭代器永不因「扩容」失效——它不能扩。长度编译期。栈上巨大 `array` 会爆栈，大缓冲仍 `vector`。和 C 数组互操作：`a.data()`，不会退化成指针传丢长度。指针篇的退化，`array` 是解药之一。
 
 `bitset<N>` 位压缩，N 编译期。`vector<bool>` 是运行时长度的错误答案；`bitset` 是编译期长度的正当答案。`valarray` 数值阵列，几乎不要在通用代码里用，生态薄。
 
-#### 3、queue / stack / priority_queue 是适配器
+### 3、queue / stack / priority_queue 是适配器
 
 它们不是独立容器，是在 `deque` / `vector` 上套接口。`stack<T>` 默认 `deque<T>`，改成 `stack<T, vector<T>>` 往往更干净。适配器不提供迭代器——不能误打误撞遍历。要遍历就不要用适配器，直接用底层容器。`priority_queue` 的 `top` 是最高优先，`push`/`pop` O(log n)，底层 `vector` + heap。自定义比较器类型是 `priority_queue` 的一部分，lambda 要先 `decltype` 或写成函数对象 class。
 
