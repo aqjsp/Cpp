@@ -884,7 +884,7 @@ bool result = mod3(3); // 如果z%3==0,返回true
 
 std::function是一个可调用对象包装器，是一个类模板，可以容纳除了类成员函数指针之外的所有可调用对象，它可以用统一的方式处理函数、函数对象、函数指针，并允许保存和延迟它们的执行。std::function的实例可以存储、复制和调用任何可调用对象，存储的可调用对象称为std::function的目标，若std::function不含目标，则称它为空，调用空的std::function的目标会抛出std::bad_function_call异常。
 
-### 7.3、定义格式：
+### 7.3、定义格式
 
 ```cpp
 # include <functional>
