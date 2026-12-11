@@ -33,7 +33,7 @@ p->f();
 
 ---
 
-# 一、对象里多出来的那 8 个字节
+## 一、对象里多出来的那 8 个字节
 
 #### 1、`sizeof` 和成员偏移
 
@@ -115,7 +115,7 @@ n    = 0x16f0a2a30
 
 ---
 
-# 二、表里不止函数指针
+## 二、表里不止函数指针
 
 #### 1、一张表有六项
 
@@ -294,7 +294,7 @@ error: use of dynamic_cast requires -frtti
 
 ---
 
-# 三、覆盖只是换一个槽
+## 三、覆盖只是换一个槽
 
 #### 1、`Derived` 只换了三个位置
 
@@ -415,7 +415,7 @@ call_final:
 
 ---
 
-# 四、多继承要调两次 `this`
+## 四、多继承要调两次 `this`
 
 ![多继承的两个 vptr 与 thunk](../image/vtable-multiple-inheritance-v1.png)
 
@@ -557,7 +557,7 @@ dynamic_cast<void*>(py)=0x16d21e820  &z=0x16d21e820
 
 ---
 
-# 五、虚继承把基类挪到对象尾部
+## 五、虚继承把基类挪到对象尾部
 
 ![虚继承的共享基类与 vbase offset](../image/vtable-virtual-inheritance-v1.png)
 
@@ -701,7 +701,7 @@ Construction vtable for ('VB', 0) in 'VD' (13 entries).
 
 ---
 
-# 六、构造的时候 `vptr` 指向谁
+## 六、构造的时候 `vptr` 指向谁
 
 ![构造析构期间 vptr 的切换](../image/vtable-ctor-dtor-v1.png)
 
@@ -750,7 +750,7 @@ Java 在构造里调 `self.method()` 会落到派生覆盖（派生字段还是�
 
 ---
 
-# 七、槽位顺序就是 `ABI`
+## 七、槽位顺序就是 `ABI`
 
 ![槽位顺序一变，旧插件就对不上](../image/vtable-abi-v1.png)
 
@@ -787,7 +787,7 @@ struct Base {
 
 ---
 
-# 八、面试官会追着问的地方
+## 八、面试官会追着问的地方
 
 ![面试官会追着问的地方](../image/vtable-qa-v1.png)
 
@@ -833,7 +833,7 @@ struct Base {
 
 ---
 
-# 九、把这套东西跑一遍
+## 九、把这套东西跑一遍
 
 完整代码（`vtable_lab.cpp`）：
 
@@ -937,16 +937,16 @@ int main() {
 命令：
 
 ```bash
-# 1. 对象布局
+## 1. 对象布局
 clang++ -std=c++17 -Xclang -fdump-record-layouts -c vtable_lab.cpp
 
-# 2. vtable 布局
+## 2. vtable 布局
 clang++ -std=c++17 -Xclang -fdump-vtable-layouts -c vtable_lab.cpp
 
-# 3. 汇编
+## 3. 汇编
 clang++ -std=c++17 -O2 -S vtable_lab.cpp -o vtable_lab.s
 
-# 4. thunk 符号与反汇编
+## 4. thunk 符号与反汇编
 clang++ -std=c++17 -c vtable_lab.cpp -o vtable_lab.o
 nm -C vtable_lab.o | grep -E 'vtable|thunk|VTT'
 objdump -d --demangle vtable_lab.o | grep -A8 'non-virtual thunk to C::fb'
@@ -964,7 +964,7 @@ objdump -d --demangle vtable_lab.o | grep -A8 'non-virtual thunk to C::fb'
 
 ---
 
-# 十、最后一跳
+## 十、最后一跳
 
 把 `vtable` 当成“一张函数指针表”，会漏掉四件事：
 
@@ -979,7 +979,7 @@ objdump -d --demangle vtable_lab.o | grep -A8 'non-virtual thunk to C::fb'
 
 > 数据说明：布局、汇编、地址和运行输出来自作者本机 `Apple clang` 17（`macOS` 15.5，`arm64`，2026 年 11 月）；初稿由 AI 辅助整理，插图由 AI 生成，技术数据经作者复现核对。`GCC`/`MSVC` 会不同，以你本机的 `dump` 为准。
 
-# 代码附录
+## 代码附录
 
 下面这些文件都能单独编译。主实验 `vtable_lab.cpp` 在第九节也贴过一次，这里放一份完整版，方便直接复制。
 
@@ -1224,7 +1224,7 @@ int main() { D d; B* p = &d; return dynamic_cast<D*>(p) != nullptr; }
 
 ```bash
 clang++ -std=c++17 -fno-rtti -c nortti.cpp -o /dev/null
-# 预期：error: use of dynamic_cast requires -frtti
+## 预期：error: use of dynamic_cast requires -frtti
 ```
 
 

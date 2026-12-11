@@ -32,7 +32,7 @@ auto* b = dynamic_cast<Derived*>(p);
 先给结论：`static_cast` 只做编译期偏移，`dynamic_cast` 要从对象头取到 RTTI 根节点，再沿基类图搜索目标类型。慢不在“多一次 if”，在调用、虚分派、图搜索，以及虚基类的偏移读取。
 
 
-# 一、static_cast 算偏移，dynamic_cast 问对象
+## 一、static_cast 算偏移，dynamic_cast 问对象
 
 #### 1、能编译，不代表对象真的是那个类型
 
@@ -76,7 +76,7 @@ null typeid: std::bad_typeid
 这也解释了一个常见现象：同一个类，加了虚析构之后 `sizeof` 变大，`typeid(*p)` 才开始有动态含义。多出来的那个指针，不只是为了虚调用。
 
 
-# 二、对象头往前两个机器字，是类型图的入口
+## 二、对象头往前两个机器字，是类型图的入口
 
 #### 1、`vptr[-1]` 是 `type_info`，`vptr[-2]` 是 `offset_to_top`
 
@@ -165,7 +165,7 @@ diamond=0x7ffef5a54a88 left=0x7ffef5a54a88(+0) right=0x7ffef5a54a98(+16) base=0x
 `Base` 的 16 字节是 `vptr` 8 加 `int` 4 再加对齐 4；`Derived` 仍是 16，因为 `Base` 占 0，`d` 接在 12。`Diamond` 48 字节，`Left` 子对象在 0，`Right` 子对象在 16，共享的 `Base` 子对象在 32。`Left` 和 `Right` 各自有自己的 `vptr`，虚基类偏移放在各自的 `vtable` 里；`Base` 只有一份，所以从任一子对象往上看，都要先回到完整对象。
 
 
-# 三、一次转换的四步
+## 三、一次转换的四步
 
 #### 1、编译器只负责把问题交给运行时
 
@@ -401,7 +401,7 @@ return NULL;
 
 图里把“找到节点”和“公开路径”拆成两道门；私有的那条路被锁住。具体字段和判断顺序看上面的源码。
 
-# 四、慢在四层，不是一句“运行时检查”
+## 四、慢在四层，不是一句“运行时检查”
 
 #### 1、把成本拆开量一次
 
@@ -553,7 +553,7 @@ rtti_typeid_nortti.cpp:5:37: error: use of typeid requires -frtti
 所以关掉 RTTI 之后，虚调用、异常处理、`dynamic_cast<void*>` 和明确的向上转型都还在；消失的是需要类型图的向下转型、交叉转型，以及全部 `typeid`。异常处理不靠你手写的 `typeid` / `dynamic_cast`；抛出和捕获时，编译器会为需要的类型生成异常匹配信息。这也是嵌入式和一些性能敏感项目敢关 RTTI 的原因：它们不需要开放的类型图，只需要虚函数分派。代价是跨模块的类型识别要自己做标签，不能再依赖标准 RTTI。
 
 
-# 五、工程上怎么选
+## 五、工程上怎么选
 
 #### 1、先问类型关系能不能在编译期收敛
 
@@ -593,7 +593,7 @@ RTTI 符号在 Itanium ABI 里是弱符号，动态链接器会尽量合并。�
 面试官点了点头，会议结束。他关掉窗口，把那张 RTTI 图存了下来。下次再被问到“为什么慢”，至少能从 `vptr[-2]` 开始讲，而不是停在“运行时检查”四个字。
 
 
-# 代码附录
+## 代码附录
 
 下面的程序都在 Linux x86_64 上编译或运行过：Ubuntu clang 21.1.8、g++ 15.2.0。地址每次不同，大小和偏移稳定；编译失败的用例单独标注。命令里的 `-O0` 用于看布局，`-O2` 用于看成本。
 
@@ -1000,7 +1000,7 @@ clang++ -std=c++17 -O0 -g rtti_ambiguous.cpp -o rtti_ambiguous && ./rtti_ambiguo
 clang++ -std=c++17 -O0 -g rtti_ctor.cpp -o rtti_ctor && ./rtti_ctor
 clang++ -std=c++17 -O2 rtti_bench.cpp -o rtti_bench && ./rtti_bench
 clang++ -std=c++17 -O2 -g rtti_void.cpp -o rtti_void && objdump -d --demangle rtti_void | sed -n '/<most/,/^$/p'
-# 下面两行预期编译失败，用来确认边界
+## 下面两行预期编译失败，用来确认边界
 clang++ -std=c++17 -fno-rtti rtti_no_rtti.cpp -o /dev/null
 clang++ -std=c++17 -fno-rtti rtti_typeid_nortti.cpp -o /dev/null
 clang++ -std=c++17 -fno-rtti rtti_no_rtti_ok.cpp -o rtti_no_rtti_ok && ./rtti_no_rtti_ok
