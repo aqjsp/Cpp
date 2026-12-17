@@ -45,39 +45,42 @@
 
 | 文章 | 核心论点 | 已经建立的边界 |
 | --- | --- | --- |
-| 【已写·深度】`进阶/vtable与对象布局.md` | vptr/vtable 不是“虚函数表”四个字，是对象布局、thunk、RTTI、构造/析构 vtable 的组合 | 多继承 this 调整、虚继承 vbase/vcall、deleting destructor、ABI |
-| 【已写·深度】`进阶/严格别名与UB.md` | UB 不是“编译器玄学”，是 TBAA、生命周期、优化假设共同造成的 | `memcpy`/`bit_cast`/`launder`、signed overflow、UBSAN 的盲区 |
-| 【已写·深度】`进阶/shared_ptr线程安全.md` | shared_ptr 的线程安全是“控制块安全”，不是“对象安全” | 强/弱计数、relaxed/acq_rel、make_shared、weak_ptr、循环引用 |
-| 【已写·深度】`进阶/无锁栈与内存回收.md` | CAS 只保证一步；生命周期、回收、ABA、可见性各自独立 | pop 内部 `old->next` UAF、hazard/retire/scan、phase 1/2 TSan、fence 缺口 |
-| 【已写·深度】`进阶/RTTI与dynamic_cast.md` | dynamic_cast 慢在运行时图搜索，不在一次类型比较 | `vptr[-1]`/`vptr[-2]`、三种 RTTI 节点、`src2dst` 提示、菱形偏移、`-fno-rtti` 边界 |
-| 【已写·深度】`进阶/异常与栈展开.md` | throw 交给运行时；两阶段展开，landing pad 调析构，catch 在外层帧 | `__cxa_throw`、`_Unwind_RaiseException`、LSDA、`noexcept` terminate、rethrow/`exception_ptr` |
-| 【已写·深度】`进阶/构造与析构顺序.md` | 构造四层：虚基类、直接基类、成员、函数体；析构是镜像 | 虚基类先构造后析构、`-Wreorder`、vptr 切换、构造抛异常、`new/delete` 顺序 |
+| 【已写·深度】`类与对象/vtable与对象布局.md` | vptr/vtable 不是“虚函数表”四个字，是对象布局、thunk、RTTI、构造/析构 vtable 的组合 | 多继承 this 调整、虚继承 vbase/vcall、deleting destructor、ABI |
+| 【已写·深度】`底层机制/严格别名与UB.md` | UB 不是“编译器玄学”，是 TBAA、生命周期、优化假设共同造成的 | `memcpy`/`bit_cast`/`launder`、signed overflow、UBSAN 的盲区 |
+| 【已写·深度】`内存与资源/智能指针.md` | shared_ptr 的线程安全是“控制块安全”，不是“对象安全” | 强/弱计数、relaxed/acq_rel、make_shared、weak_ptr、循环引用 |
+| 【已写·深度】`并发/无锁编程.md` | CAS 只保证一步；生命周期、回收、ABA、可见性各自独立 | pop 内部 `old->next` UAF、hazard/retire/scan、phase 1/2 TSan、fence 缺口 |
+| 【已写·深度】`底层机制/RTTI与dynamic_cast.md` | dynamic_cast 慢在运行时图搜索，不在一次类型比较 | `vptr[-1]`/`vptr[-2]`、三种 RTTI 节点、`src2dst` 提示、菱形偏移、`-fno-rtti` 边界 |
+| 【已写·深度】`底层机制/异常与栈展开.md` | throw 交给运行时；两阶段展开，landing pad 调析构，catch 在外层帧 | `__cxa_throw`、`_Unwind_RaiseException`、LSDA、`noexcept` terminate、rethrow/`exception_ptr` |
+| 【已写·深度】`类与对象/构造与析构.md` | 构造四层：虚基类、直接基类、成员、函数体；析构是镜像 | 虚基类先构造后析构、`-Wreorder`、vptr 切换、构造抛异常、`new/delete` 顺序 |
+| 【已写·深度】`并发/mutex与futex.md` | mutex 是用户态 0/1/2 状态 + futex 等待队列；无竞争 CAS，有竞争才睡 | CAS 0→1、状态 2、`FUTEX_WAIT_PRIVATE`/`FUTEX_WAKE_PRIVATE`、barging、PI/adaptive 边界 |
+| 【已写·基础】`并发/线程与同步原语.md` | mutex/condition_variable/读写锁的 API 用法与合同 | `lock/unlock`、`lock_guard`、`unique_lock`、`wait` 谓词 |
 
-新文章要和这七篇形成“下一层”，不要重新讲基础。
+新文章要和这八篇形成“下一层”，不要重新讲基础。
 
 ### 已有基础文章（不要重讲基础）
 
 | 文章 | 覆盖主题 | 标签 |
 | --- | --- | --- |
-| `进阶/虚函数.md` | vtable、虚函数调用、动态绑定基础 | 【已写·基础】 |
-| `进阶/STL与vector.md` | vector 扩容、迭代器失效 | 【已写·基础】 |
-| `进阶/智能指针.md` | unique_ptr、shared_ptr、weak_ptr、RAII | 【已写·基础】 |
-| `进阶/现代C++.md` | 移动语义、lambda、optional、五法则 | 【已写·基础】 |
-| `进阶/并发与内存序.md` | atomic、内存序、mutex 基础 | 【已写·基础】 |
+| `类与对象/继承、多态与虚函数.md` | vtable、虚函数调用、动态绑定基础 | 【已写·基础】 |
+| `标准库/vector与失效规则.md` | vector 扩容、迭代器失效 | 【已写·基础】 |
+| `内存与资源/智能指针.md` | unique_ptr、shared_ptr、weak_ptr、RAII | 【已写·基础】 |
+| `现代C++/C++11-14-17特性地图.md` | 移动语义、lambda、optional、五法则 | 【已写·基础】 |
+| `并发/原子与内存序.md` | atomic、内存序、mutex 基础 | 【已写·基础】 |
 
 ### 写前先查
 
-- 虚函数、vtable、多继承、虚继承 → `进阶/vtable与对象布局.md`【已写·深度】
-- 严格别名、UB、`memcpy`、`launder`、signed overflow → `进阶/严格别名与UB.md`【已写·深度】
-- `shared_ptr`、`unique_ptr`、`weak_ptr`、RAII → `进阶/shared_ptr线程安全.md`【已写·深度】+ `进阶/智能指针.md`【已写·基础】
-- 无锁栈、CAS、ABA、hazard pointer、fence → `进阶/无锁栈与内存回收.md`【已写·深度】
-- RTTI、`dynamic_cast`、`type_info` → `进阶/RTTI与dynamic_cast.md`【已写·深度】
-- 异常、栈展开、landing pad、`noexcept` → `进阶/异常与栈展开.md`【已写·深度】
-- `vector` 扩容、迭代器失效 → `进阶/STL与vector.md`【已写·基础】
-- `atomic`、内存序、`mutex` 基础 → `进阶/并发与内存序.md`【已写·基础】
-- 移动语义、lambda、`optional`、五法则 → `进阶/现代C++.md`【已写·基础】
-- 虚函数调用基础 → `进阶/虚函数.md`【已写·基础】
-- 构造/析构顺序、虚基类顺序、vptr 切换 → `进阶/构造与析构顺序.md`【已写·深度】
+- 虚函数、vtable、多继承、虚继承 → `类与对象/vtable与对象布局.md`【已写·深度】
+- 严格别名、UB、`memcpy`、`launder`、signed overflow → `底层机制/严格别名与UB.md`【已写·深度】
+- `shared_ptr`、`unique_ptr`、`weak_ptr`、RAII → `内存与资源/智能指针.md`【已写·深度】+ `内存与资源/智能指针.md`【已写·基础】
+- 无锁栈、CAS、ABA、hazard pointer、fence → `并发/无锁编程.md`【已写·深度】
+- RTTI、`dynamic_cast`、`type_info` → `底层机制/RTTI与dynamic_cast.md`【已写·深度】
+- 异常、栈展开、landing pad、`noexcept` → `底层机制/异常与栈展开.md`【已写·深度】
+- `vector` 扩容、迭代器失效 → `标准库/vector与失效规则.md`【已写·基础】
+- `atomic`、内存序、`mutex` 基础 → `并发/原子与内存序.md`【已写·基础】
+- 移动语义、lambda、`optional`、五法则 → `现代C++/C++11-14-17特性地图.md`【已写·基础】
+- 虚函数调用基础 → `类与对象/继承、多态与虚函数.md`【已写·基础】
+- 构造/析构顺序、虚基类顺序、vptr 切换 → `类与对象/构造与析构.md`【已写·深度】
+- mutex、futex、竞争与唤醒 → `并发/mutex与futex.md`【已写·深度】
 
 ## 2. 系列地图
 
@@ -506,6 +509,9 @@ unordered_map 的 bucket 数组会重建，但节点地址稳定；迭代器失�
 - 不写“作者没做/推断/证据状态”的作者自检；这些放给用户的交付说明。
 - 不写“XX 详解/一文读懂/深入理解 XX”。
 - 不写线下面试的笔、白板、站起来、走出面试间。
+- 不写“本文/这篇讲什么”“上篇/下篇”“和某篇的关系”这类作者向说明；正文直接从场景开始。
+- 不写仓库结构、文件路径、目录说明；这些只放在 meta 文档里。
+- 面试对话统一用引用块：每句一行，`> 面试官：...` / `> 他：...`，中间空行分隔；不要写成“面试官先问：……”“他答：……”的行内形式。
 - 不堆连续图；图跟着概念走。
 - 不用敏感/绝对化词：最、第一、一定、永远、保证、唯一、死、崩、绝对、必然。
 
